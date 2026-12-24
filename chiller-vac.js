@@ -9,7 +9,7 @@ const vpUlt=p=>.1+(p.gb?1.4:0)+p.water*14+p.sol*22;
 /* 저실 흡수액이 내는 수증기압: 온도와 농도로 정해진다 */
 const vpSol=s=>satP(tDew(Math.max(5,s.ta),Math.max(50,Math.min(62,s.xw))));
 const vpBody=s=>satP(Math.max(1,s.th))+s.vp.nc;
-function vpEv(s,k,lv,t,pg){const p=s.vp;if(p.seen[k]&&s.t-p.seen[k]<120&&s.t>=p.seen[k])return;p.seen[k]=s.t||.001;p.ev.unshift([s.t,lv,t,pg]);if(p.ev.length>30)p.ev.pop();if(lv!=='ok')chLog(s,t,lv==='bad')}
+function vpEv(s,k,lv,t,pg){t=UT(t);pg=UP(pg);const p=s.vp;if(p.seen[k]&&s.t-p.seen[k]<120&&s.t>=p.seen[k])return;p.seen[k]=s.t||.001;p.ev.unshift([s.t,lv,t,pg]);if(p.ev.length>30)p.ev.pop();if(lv!=='ok')chLog(s,t,lv==='bad')}
 /* 조작: 'pump', 'gb', 1, 2, 3 */
 function vpDo(s,a){const p=s.vp,pb=vpBody(s);
   if(a==='gb'){p.gb=!p.gb;chLog(s,'가스밸러스트 '+(p.gb?'열림':'닫힘'));return}
@@ -26,7 +26,7 @@ function vpDo(s,a){const p=s.vp,pb=vpBody(s);
     if(!o&&a===1&&(p.v[2]||p.v[3]))vpEv(s,'c1'+s.t,'warn',`${p.v[3]?'No.3':'No.2'}보다 No.1을 먼저 닫았습니다. 공기는 들어오지 않지만 안쪽 밸브가 열린 채이니 마저 닫으세요.`,73)}
   vpGuide(s,true)}
 /* 순서 안내: 단계마다 [표시, 기대 상태(펌프,1,2,3), 기다림 조건] */
-const VPG=k=>{const a=k===3?[1,1,0,1]:[1,1,1,0],n=k===3?'No.3(본체)':'No.2(저실)';return[['추기펌프를 켭니다. 켜기 전에 오일과 벨트를 봅니다.',[1,0,0,0]],['No.1(메인) 밸브를 엽니다.',[1,1,0,0]],['도달압력이 4mmHg 이하인지 봅니다. 정상 펌프면 0 가까이 내려갑니다. 안 떨어지면 가스밸러스트를 닫습니다.',null,s=>s.vp.line<=4],[n+' 밸브를 엽니다.',a],k===3?['30분 이상 추기합니다.',null,(s,t)=>t>=1800]:['저실압력이 40mmHg 이하로 내려갈 때까지 기다립니다. 현장 작업표는 24mmHg 이하 확인 후 15~30분입니다.',null,(s,t)=>s.vp.tank<=24&&t>=900],[n+' 밸브를 닫습니다.',[1,1,0,0]],['30분 그대로 돌립니다.',null,(s,t)=>t>=1800],['No.1(메인) 밸브를 닫습니다.',[1,0,0,0]],['추기펌프를 끄고 가스밸러스트를 엽니다.',[0,0,0,0]]]};
+let VPG=k=>{const a=k===3?[1,1,0,1]:[1,1,1,0],n=k===3?'No.3(본체)':'No.2(저실)';return[['추기펌프를 켭니다. 켜기 전에 오일과 벨트를 봅니다.',[1,0,0,0]],['No.1(메인) 밸브를 엽니다.',[1,1,0,0]],['도달압력이 4mmHg 이하인지 봅니다. 정상 펌프면 0 가까이 내려갑니다. 안 떨어지면 가스밸러스트를 닫습니다.',null,s=>s.vp.line<=4],[n+' 밸브를 엽니다.',a],k===3?['30분 이상 추기합니다.',null,(s,t)=>t>=1800]:['저실압력이 40mmHg 이하로 내려갈 때까지 기다립니다. 현장 작업표는 24mmHg 이하 확인 후 15~30분입니다.',null,(s,t)=>s.vp.tank<=24&&t>=900],[n+' 밸브를 닫습니다.',[1,1,0,0]],['30분 그대로 돌립니다.',null,(s,t)=>t>=1800],['No.1(메인) 밸브를 닫습니다.',[1,0,0,0]],['추기펌프를 끄고 가스밸러스트를 엽니다.',[0,0,0,0]]]};
 function vpGuide(s,act){const p=s.vp,g=p.g;if(!g||g.end)return;const L=VPG(g.k),cur=[+s.purge,+p.v[1],+p.v[2],+p.v[3]].join(),want=g.st.join(),step=L[g.n];
   if(act){if(step[1]&&cur===step[1].join()){g.st=step[1];g.n++;g.t=0;g.msg='';g.off=false}
     else if(cur===want){g.msg='';g.off=false}
@@ -62,7 +62,8 @@ function vpTick(s,dt){const p=s.vp,v=p.v,k=chCool(s),run=s.phase==='run'||s.phas
 /* 냉동 능력에 주는 영향 */
 const vpQ=s=>(1/(1+Math.max(0,s.vp.nc-1.5)/9))*(s.vp.crys?.3:1)*(s.vp.ref<85?s.vp.ref/85:1);
 /* 지금 어떤 일이 일어나는가 */
-function vpNow(s){const p=s.vp,v=p.v,pb=vpBody(s),pull=s.purge&&v[1],f=x=>x>=100?Math.round(x):x.toFixed(1);
+const vpNow=s=>{const r=vpNow0(s);return[r[0],UT(r[1])]},vpChain=s=>vpChain0(s).map(c=>[UT(c[0]),c[1],UT(c[2]),UP(c[3])]);
+function vpNow0(s){const p=s.vp,v=p.v,pb=vpBody(s),pull=s.purge&&v[1],f=x=>x>=100?Math.round(x):x.toFixed(1);
   if(p.dead)return['bad','추기펌프가 고착되었습니다. 오일을 바꾸고 정비하세요.'];
   if(!s.purge&&v[1]&&v[3])return['bad','공기가 멈춘 펌프를 거꾸로 지나 본체로 들어가고 있습니다.'];
   if(!s.purge&&v[1]&&v[2])return['bad','공기가 저실로 들어가고 있습니다.'];
@@ -79,11 +80,11 @@ function vpNow(s){const p=s.vp,v=p.v,pb=vpBody(s),pull=s.purge&&v[1],f=x=>x>=100
   if(v[2])return['warn',`No.2만 열려 센서가 저실 압력을 가리킵니다(71쪽). 재고 나면 닫으세요. ${f(p.line)}mmHg`];
   return pb-satP(Math.max(1,s.th))>8?['bad',`밸브는 모두 닫혔지만 본체에 공기가 들어 있습니다. 본체 추기가 필요합니다. 본체 ${f(pb)}mmHg`]:['ok','밸브가 모두 닫혀 진공이 유지되고 있습니다.']}
 /* 진공이 깨졌을 때 번지는 순서 */
-function vpChain(s){const p=s.vp,n=p.nc,k=chCool(s),r=['run','low'].includes(s.phase);return[
+function vpChain0(s){const p=s.vp,n=p.nc,k=chCool(s),r=['run','low'].includes(s.phase);return[
   ['불응축가스가 쌓여 본체 압력이 오른다',n>6,`본체 ${vpBody(s).toFixed(0)}mmHg (지금 온도에서 정상은 약 ${satP(Math.max(1,s.th)).toFixed(0)})`,'25, 73'],
   ['증발이 잘 안 되고 흡수력이 떨어진다',n>6&&r,k?`증발기 냉매 ${s.te.toFixed(1)}℃`:`능력 ${Math.round(vpQ(s)*100)}%`,'67, 77'],
   [k?'냉수 온도가 떨어지지 않는다':'온수 온도가 오르지 않는다',r&&n>6&&(k?s.cho>s.sv+1.5:s.cho<s.hsv-6),`${k?'냉수':'온수'} 출구 ${s.cho.toFixed(1)}℃ (설정 ${k?s.sv:s.hsv}℃)`,67],
   ['버너가 세게 타고 고온재생기 온도와 압력이 오른다',r&&n>6&&s.flame&&s.u>.95,`${s.tg.toFixed(0)}℃, ${Math.round(s.pg||0)}mmHg`,73],
-  ['흡수액 농도가 올라 결정이 생기기 쉽다',p.crys||(k&&n>6&&s.conc>63),p.crys?'결정 발생':`농도 ${s.conc.toFixed(1)}%`,'73, 77'],
+  ['흡수액 농도가 올라 결정이 생기기 쉽다',p.crys||(k&&n>6&&s.conc>CH_A.conc-1),p.crys?'결정 발생':`농도 ${s.conc.toFixed(1)}%`,'73, 77'],
   ['고온재생기 압력 고, 온도 고, 농도 고 이상으로 정지한다',['htgP','htgT','conc'].includes(s.alarm)&&(n>6||p.crys),s.alarm?CH_FAULT.find(f=>f.id===s.alarm).n:'아직 정지 안 함','56, 73'],
   ['오래 두면 내부가 부식되고 수소가스가 생긴다',p.air>30,p.air>1?`공기가 든 지 ${Math.round(p.air)}분`:'','67, 69']]}

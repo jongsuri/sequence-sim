@@ -48,7 +48,7 @@ h1{font-size:calc(17px*var(--fz,1));font-weight:700;margin:0 8px 0 0;white-space
 <header>
   <h1>시퀀스 배선 시험판</h1>
   <div id="menu" role="menubar"></div>
-  <nav id="view" aria-label="화면"><button id="vSeq" type="button" aria-pressed="true" data-tip="차단기, 릴레이, 모터를 배선하고 돌려 보는 화면입니다.">시퀀스 배선</button><button id="vCh" type="button" aria-pressed="false" data-tip="매뉴얼로 만든 흡수식 냉온수기 화면입니다. 계통도, 운전 순서, 제어회로, 이상 조치, 작업 순서가 있습니다.">흡수식 냉온수기</button></nav>
+  <nav id="view" aria-label="화면"><button id="vSeq" type="button" aria-pressed="true" data-tip="차단기, 릴레이, 모터를 배선하고 돌려 보는 화면입니다.">시퀀스 배선</button><button id="vCh" type="button" aria-pressed="false" data-tip="1,2호기(현대공조) 매뉴얼로 만든 흡수식 냉온수기 화면입니다. 계통도, 운전 순서, 제어회로, 이상 조치, 작업 순서가 있습니다.">흡수식 1,2호기</button><button id="vCh4" type="button" aria-pressed="false" data-tip="4호기(LG전자) 매뉴얼과 제어 도면으로 만든 화면입니다. 1,2호기와 값과 설정을 따로 저장합니다.">흡수식 4호기</button></nav>
   <button id="cfg" type="button" aria-label="글자 크기와 화면 설정" data-tip="전체 글자 크기, 화면 색, 부품 모습을 바꿉니다."><span style="font-size:14px">가</span><span style="font-size:20px">가</span></button>
   <button id="lesson" type="button" data-tip="연습 회로 27개와 자유 작업대를 고릅니다."><span></span></button>
   <div class="seg" id="mode" role="group" aria-label="연습 방식"><button id="mGuide" type="button" data-tip="다음에 이을 두 단자를 주황색으로 알려 줍니다.">연습</button><button id="mTest" type="button" data-tip="안내 없이 도면만 보고 배선합니다. 오답, 힌트, 걸린 시간으로 점수가 나옵니다.">훈련</button></div>
@@ -171,7 +171,7 @@ textarea{width:100%;height:84px;background:var(--soft);padding:10px;font-size:ca
 .sgo{display:flex;flex-wrap:wrap;gap:6px}.sgo button{background:var(--soft);padding:0 13px;font-size:calc(15px*var(--fz,1))}.sgo button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}.set.many{flex-wrap:wrap}.set.many>span{flex:1 0 100%}.set .nm{width:120px;text-align:left}
 .lead{font-size:calc(16px*var(--fz,1));font-weight:500}
 .fzr{display:flex;align-items:center;gap:10px;margin:0 0 10px}.fzr button{background:var(--soft);width:64px;font-weight:700}.fzr b{min-width:80px;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}
-@media(max-width:699px){#view{flex:1 1 calc(100% - 66px)!important}#view button{padding:0 4px;font-size:min(calc(16px*var(--fz,1)),4.7vw)}#cfg{line-height:40px;min-height:40px}#wf button{padding:0 9px}}
+@media(max-width:699px){#view{flex:1 1 calc(100% - 66px)!important}#view button{padding:0 2px;font-size:min(calc(16px*var(--fz,1)),3.7vw)}#cfg{line-height:40px;min-height:40px}#wf button{padding:0 9px}}
 </style>
 <aside id="sheet" aria-label="부품 설명" hidden></aside>
 <div id="tip" role="tooltip" hidden></div>
@@ -184,6 +184,8 @@ textarea{width:100%;height:84px;background:var(--soft);padding:10px;font-size:ca
 <script src="chiller-vac.js"></script>
 <script src="chiller-load.js"></script>
 <script src="chiller-kill.js"></script>
+<script src="chiller4-data.js"></script>
+<script src="chiller-units.js"></script>
 <script src="chiller.js"></script>
 <script src="parts.js"></script>
 <script src="real.js"></script>
@@ -192,6 +194,8 @@ textarea{width:100%;height:84px;background:var(--soft);padding:10px;font-size:ca
 <script src="lessons.js"></script>
 <script src="lessons2.js"></script>
 <script src="explain.js"></script>
+<script src="version.js"></script>
 <script src="app.js"></script>
+<script src="update.js"></script>
 </body>
 </html>

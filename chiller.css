@@ -1,5 +1,6 @@
 #view{display:flex;gap:2px;background:var(--bar2);border-radius:6px;flex:none}
 #view button{background:none;color:var(--bardim);padding:0 14px;white-space:nowrap}
+#cUnit{flex:none;font-size:calc(17px*var(--fz,1));padding:0 4px}
 #view button[aria-pressed=true]{background:var(--go);color:var(--on);font-weight:700}
 @media(max-width:699px){#cMsg{flex:1 1 90px!important;font-size:calc(14px*var(--fz,1))!important;line-height:1.3}header{flex-wrap:wrap}#view{flex:1 0 100%}#view button{flex:1;min-height:40px}}
 #chill{grid-row:2/-1;grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,46%) minmax(0,1fr);background:var(--paper)}
@@ -103,3 +104,5 @@
 .prw .sg button{min-width:52px}.prw .sg button:disabled{opacity:.4}.prw.off .sg [aria-pressed=true]{background:var(--hot)!important;color:var(--on)}.prw.on .sg [aria-pressed=true]{background:var(--go)!important;color:var(--on)}
 .vnow button{margin-left:8px;min-height:36px;padding:0 12px;background:var(--ink);color:var(--paper)}
 #cSvg .fx{display:none}#cSvg .fx rect{fill:var(--go)}#cSvg .fx text{font-size:13px;fill:var(--on)}#cSvg .frc .fx{display:block}#cSvg .frc>circle{stroke:var(--go)}
+
+#upBar{position:fixed;z-index:20;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 16px;box-shadow:0 6px 24px rgb(0 0 0/.35);font-size:calc(15px*var(--fz,1));max-width:calc(100vw - 24px)}#upBar button{background:var(--soft);padding:0 14px;min-height:40px}#upBar .p{background:var(--go);color:var(--on);font-weight:700}

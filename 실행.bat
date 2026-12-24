@@ -7,4 +7,4 @@ if not defined PY (
   pause
   exit /b 1
 )
-start "" %PY% -I "%~dp0launcher.py"
+start "" %PY% -I "%~dp0launcher.py" %*

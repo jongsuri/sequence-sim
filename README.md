@@ -28,7 +28,7 @@
 
 ## 구성
 
-- `index.html`, `*.js`, `*.css`, `real/`: 화면. 터보냉동기는 `turbo*.js`, 흡수식은 `chiller*.js`
+- `index.html`, `*.js`, `*.css`, `real/`: 화면. 터보냉동기는 `turbo*.js`, 흡수식은 `chiller*.js`, 조작판넬은 `panel.js`
 - `desktop/`: 설치용 창(WebView2), 업데이트, 설치 파일 스크립트
 
 ## 가정한 값

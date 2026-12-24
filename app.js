@@ -231,8 +231,12 @@ function state(){
   const cb=doc.parts.find(p=>typ(p).poles&&opt(p,'src')!=='off');if(!cb)return'<p class="none">전원이 있는 차단기가 없어요.</p>';
   const v=(a,b)=>run&&R&&!R.short?V0(R.dv(cb.id+'.2'+a,cb.id+'.2'+b)):0,h=typ(cb).poles,pairs=h.length===2?[['R','N']]:h.length===3?[['R','S'],['S','T'],['T','R']]:[['R','S'],['S','T'],['T','R'],['R','N'],['S','N'],['T','N']];
   const I=run?Math.max(0,...Object.values(R?.I?.[cb.id]||{})):0;
-  let o=`<div class="volts">${pairs.map(([a,b])=>`<div>${a}-${b}<b>${v(a,b)} V</b></div>`).join('')}<div>${esc(cb.id)} 최대 전류<b>${I.toFixed(1)} A</b></div><div>차단기<b>${st[cb.id].trip?'트립':st[cb.id].on?'ON':'OFF'}</b></div>${pairs.length>1?`<div>운전 시간<b>${clock.toFixed(0)}초</b></div>`:''}</div><ul class="rows">`;
-  for(const p of doc.parts){const t=typ(p),s=st[p.id];let x='',n='';if(t.poles||p.type==='tb'||t.mom)continue;const l=R?.load?.[p.id],V=l?Math.max(...l.map(z=>z.v)):0,A=l?Math.max(...l.map(z=>z.i)):0;
+  let o=`<div class="volts">${pairs.map(([a,b])=>`<div>${a}-${b}<b>${v(a,b)} V</b></div>`).join('')}<div>${esc(cb.id)} 최대 전류<b>${I.toFixed(1)} A</b></div><div>차단기<b>${st[cb.id].trip?'트립':st[cb.id].on?'ON':'OFF'}</b></div>${pairs.length>1?`<div>전원 넣은 시간<b>${clock.toFixed(0)}초</b></div>`:''}</div><ul class="rows">`;
+  for(const p of doc.parts){const t=typ(p);if(t.poles||p.type==='tb'||t.mom)continue;const[x,n]=pNow(p);
+    o+=`<li data-p="${esc(p.id)}"><b>${esc(p.id)}</b><span>${x}</span><em>${n}</em></li>`}
+  return o+'</ul>'}
+/* 부품 하나의 지금 상태 [말, 값]. 상태 목록과 부품 설명창이 함께 쓴다 */
+function pNow(p){const t=typ(p),s=st[p.id];let x='',n='';const l=R?.load?.[p.id],V=l?Math.max(...l.map(z=>z.v)):0,A=l?Math.max(...l.map(z=>z.i)):0;
     if(p.type.startsWith('motor')){x=s.state||(s.spd>.5?'운전':'정지');n=`${A.toFixed(1)} A`}
     else if(p.type==='inv'){x=s.trip?`<span class="bad">트립: ${s.trip}</span>`:s.run?(s.run>0?'정회전':'역회전'):s.on?'대기':'전원 없음';n=`${(s.hz||0).toFixed(0)} Hz, ${(s.I||0).toFixed(1)} A`}
     else if(p.type==='cnt'){x=s.done?'설정 수 도달':'세는 중';n=`${s.n||0} / ${opt(p,'n')}회`}
@@ -247,10 +251,12 @@ function state(){
     else if(p.type==='am'){n=(R?.I?.[p.id]?.['1']||0).toFixed(1)+' A'}
     else if(p.type==='ss3')x=['수동','정지','자동'][s.pos+1];
     else if(t.coil){x=s.on?'붙음':'떨어짐';n=Math.round(V)+' V'}
-    else if(t.loads){x=active(p)?'동작':V>20?'전압 부족':'꺼짐';n=`${V0(V)} V${A>.1?' · '+A.toFixed(1)+' A':''}`}
+    else if(t.loads){x=active(p)?p.type==='bz'?'울림':'켜짐':V>20?'전압 부족':'꺼짐';n=`${V0(V)} V${A>.1?' · '+A.toFixed(1)+' A':''}`}
+    else if(t.poles)x=s.trip?'트립':s.on?'ON':'OFF';
+    else if(p.type==='tb')x='단자대';
+    else if(t.mom)x=s.on?'누르고 있음':'평상시';
     else x=s.trip?'끊어짐':s.on?'전환됨':'평상시';
-    o+=`<li data-p="${esc(p.id)}"><b>${esc(p.id)}</b><span>${x}</span><em>${n}</em></li>`}
-  return o+'</ul>'}
+  return[x,n]}
 $('pane').onclick=e=>{const sv=e.target.closest('[data-stv]')?.dataset.stv;if(sv){S.stv=sv;paneKey='';draw();return save()}const sg=e.target.closest('[data-sg]')?.dataset.sg;if(sg!=null){if(sg==='end')demoEnd();else if(sg==='auto'){demo.auto=!demo.auto;demo.t=performance.now();paneKey='';draw()}else demoGo(sg==='+'?(demo?demo.i+1:0):sg==='-'?demo.i-1:+sg);return}const a=e.target.closest('[data-a]')?.dataset.a;if(a){if(a==='s1')S.speed=1;if(a==='s4')S.speed=4;if(a==='wipe'){CH=new Map;if(run){clock=0;snap(true)}}paneT=0;paneKey='';draw();save();return}const g=e.target.closest('[data-p]');if(g&&part(g.dataset.p))info(g.dataset.p)};
 
 /* ---------- 동작 설명: 완성된 회로에서 한 단계씩 ---------- */
@@ -289,7 +295,7 @@ function livePart(p){
   const t=typ(p),pv=t.pv,s=run?st[p.id]:{...(t.init?.(p)||{}),...(pv?.[pvI]?.[1]||{})},r=run?R:null,env=st._env||{temp:22,level:60},n=x=>run&&R&&!R.short?R.v(p.id+'.'+x):null;let o='';
   if(shT==='term'){if(SH.term){const m=mates(p,SH.term,s),k=deg(doc,p.id+'.'+SH.term);o+=`<div class="term"><b>${esc(tNo(p,SH.term))} 단자</b>${esc(t.tr?.[SH.term]||'같은 번호 위아래가 안에서 이어져 있습니다')}. ${m.map(esc).join('. ')}${m.length?'. ':''}${k?`지금 ${wn(numOf(p.id+'.'+SH.term))} ${k}가닥이 물려 있습니다.`:'아직 전선이 없습니다.'}</div>`}return o+termTb(p,t,n)}
   const vb=typ(p).poles?`-4 -24 ${W(p)+8} ${H(p)+30}`:`-4 -4 ${W(p)+8} ${H(p)+10}`;o+=`<div class="pic"><svg viewBox="${vb}" aria-hidden="true">${face(p,s,r,env)}</svg><p>${t.info.d}</p></div>`;
-  if(run)o+=`<p class="now">지금 상태 (운전 중)</p>`;else if(pv)o+=`<p class="now">눌러서 동작을 비교해 보세요</p><div class="pv">${pv.map((v,i)=>`<button type="button" data-pv="${i}" aria-pressed="${i===pvI}">${v[0]}</button>`).join('')}</div>`;
+  if(run){const[x,n]=pNow(p);o+=`<p class="now">지금 상태: ${x}${n?` <small>${n}</small>`:''}</p>`}else if(pv)o+=`<p class="now">눌러서 동작을 비교해 보세요</p><div class="pv">${pv.map((v,i)=>`<button type="button" data-pv="${i}" aria-pressed="${i===pvI}">${v[0]}</button>`).join('')}</div>`;
   const C=ctOf(p);
   if(C.length)o+=C.map(c=>{const on=c.on(s,p),a=numOf(p.id+'.'+c.a),b=numOf(p.id+'.'+c.b),u=deg(doc,p.id+'.'+c.a)&&deg(doc,p.id+'.'+c.b);return`<div class="ct">${blade(c,on,p)}<span>${c.n}<small>${u?`이 회로: ${wn(a)} → ${wn(b)}`:'이 회로에서 안 씀'}</small></span><em class="${on?'on':''}">${on?'붙음':'떨어짐'}</em></div>`}).join('');
   if(t.chart)o+=`<h3>시간에 따른 동작</h3><svg class="tch" viewBox="0 0 330 ${t.chart.length*30+4}">${t.chart.map(([l,a],i)=>{const y=i*30+6,Xc=j=>76+j*31;let d='';a.forEach((v,j)=>d+=`${j?'L':'M'}${Xc(j)} ${v?y+2:y+18}L${Xc(j+1)} ${v?y+2:y+18}`);return`<text x="0" y="${y+15}" font-size="13" fill="var(--ink)">${l}</text>${a.map((v,j)=>v?`<rect x="${Xc(j)}" y="${y+2}" width="31" height="16" fill="var(--go)" opacity=".28"/>`:'').join('')}<path d="${d}" fill="none" stroke="var(--go)" stroke-width="2"/>`}).join('')}</svg>`;
@@ -483,7 +489,7 @@ const MENU=[['파일',()=>[['새 회로',fNew,'Ctrl+N'],[desk?'열기...':'내 �
 ['편집',()=>[['되돌리기',()=>$('undo').click(),'Ctrl+Z',run||!hist.length],['다시 실행',doRedo,'Ctrl+Y',run||!redo.length],0,['복제',dupSel,'Ctrl+D',!isFree()||run||!selPart()],['삭제',delSel,'Delete',run||!(sel||SH&&isFree())],['전선 모두 지우기',()=>$('clear').click(),'',run||!doc.wires.length],0,['이 회로를 자유 작업대로 복사',toFree,'',isFree()],0,['작업 구역 넓히기',()=>growBoard(80),'',run],['작업 구역을 부품에 맞추기',()=>growBoard(0),'',run]],1],
 ['보기',()=>[[isReal()?'기호 그림으로 보기':'실물 모습으로 보기',()=>setLook(isReal()?'sym':'real'),'R'],0,...TABS.map((t,i)=>[t[1],()=>tabTo(i),'Alt+'+(i+1),MC().on]),0,['전체 보기',()=>$('fit').click(),'0',MC().on],['확대',()=>mid(1.3),'+',MC().on],['축소',()=>mid(1/1.3),'−',MC().on],0,['배선: 전체',()=>setWf('all'),'',MC().on],['배선: 고른 부품만',()=>setWf('part'),'W',MC().on],['배선: 같은 선번호까지',()=>setWf('net'),'',MC().on],0,['글자 크게',()=>setFz(Math.min(1.6,S.fz+.1)),'Ctrl++'],['글자 작게',()=>setFz(Math.max(.8,S.fz-.1)),'Ctrl+−'],['화면 설정...',viewSet],[dark()?'밝은 화면':'어두운 화면',()=>{S.theme=dark()?'light':'dark';theme();save()}]]],
 ['운전',()=>[[run?'전원 끄기':'전원 넣기',()=>$('run').click(),'F5'],['테스터',()=>$('tester').click(),'T'],['회로 점검',()=>$('check').click(),'F7'],0,['1배속',()=>{S.speed=1;save()}],['4배속',()=>{S.speed=4;save()}]],1],
-['냉동기',()=>[['흡수식 1,2호기 화면',()=>setView('ch'),'F3'],['흡수식 4호기 화면',()=>setView('ch4'),'F4'],['터보냉동기 화면',()=>setView('tb'),'F6'],0,...(S.view==='tb'?[['운전 순서와 계통도',()=>tbTab('op')],['시퀀스 회로',()=>tbTab('cir')],['이상·경보',()=>tbTab('flt')],['작업 순서',()=>tbTab('proc')],['입출력',()=>tbTab('io')],['한글 안내서',()=>tbTab('man')],['기준값',()=>tbTab('ref')]]:[['운전 순서와 계통도',()=>chTab('op')],['제어회로',()=>chTab('cir')],['건물 부하',()=>chTab('bld')],['펌프 조작',()=>chTab('kil')],['이상·경보',()=>chTab('flt')],['작업 순서',()=>chTab('proc')],['입출력, 선번호 찾기',()=>chTab('io')],['기준값',()=>chTab('ref')],...(desk?[0,['매뉴얼 원문 열기',()=>desk.page(1,S.chu||'u12')],['매뉴얼 파일 다시 고르기...',()=>desk.page(0,S.chu||'u12')]]:[])])]],
+['냉동기',()=>[['흡수식 1,2호기 화면',()=>setView('ch'),'F3'],['흡수식 4호기 화면',()=>setView('ch4'),'F4'],['터보냉동기 화면',()=>setView('tb'),'F6'],0,...(S.view==='tb'?[['운전 순서와 계통도',()=>tbTab('op')],['조작판넬',()=>tbTab('pan')],['시퀀스 회로',()=>tbTab('cir')],['이상·경보',()=>tbTab('flt')],['작업 순서',()=>tbTab('proc')],['입출력',()=>tbTab('io')],['한글 안내서',()=>tbTab('man')],['기준값',()=>tbTab('ref')]]:[['운전 순서와 계통도',()=>chTab('op')],['조작판넬',()=>chTab('pan')],['제어회로',()=>chTab('cir')],['건물 부하',()=>chTab('bld')],['펌프 조작',()=>chTab('kil')],['이상·경보',()=>chTab('flt')],['작업 순서',()=>chTab('proc')],['입출력, 선번호 찾기',()=>chTab('io')],['기준값',()=>chTab('ref')],...(desk?[0,['매뉴얼 원문 열기',()=>desk.page(1,S.chu||'u12')],['매뉴얼 파일 다시 고르기...',()=>desk.page(0,S.chu||'u12')]]:[])])]],
 ['도움말',()=>[['단축키와 마우스',help,'F1'],['업데이트 확인...',()=>Upd.open()],['이 프로그램에 대해',()=>modal(`<h2>시퀀스 배선 시험판</h2><p>버전 ${self.SEQ_VER?.version||'?'}${desk?'':' (웹)'}. 회로 계산은 이 기기 안에서만 하고 밖으로 보내는 자료는 없습니다.</p><p>냉동기 화면은 학습용입니다. 1,2호기는 World E&C WDA Series 매뉴얼(Ver. 2.0)을, 4호기는 LG전자 사용자 매뉴얼(MFL68929001)과 제어 도면(EAX69748334 Rev 04)을 정리했습니다. 터보냉동기는 LG전자 RCWFH 시리즈 영문 매뉴얼을 정리했습니다. 능력과 유량은 현장 명판 값입니다. 실제 설비를 만질 때는 매뉴얼 원문과 현장 도면을 먼저 확인하세요.</p>`)]]]];
 $('menu').innerHTML=MENU.map((m,i)=>`<button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false" data-i="${i}">${m[0]}</button>`).join('');
 let dropF=[],dropI=-1;
@@ -534,7 +540,7 @@ $('split').addEventListener('pointerdown',e=>{e.preventDefault();$('split').setP
 $('split').addEventListener('pointermove',e=>{if(!$('split').classList.contains('on'))return;S.side=+Math.max(26,Math.min(64,(innerWidth-e.clientX)/innerWidth*100)).toFixed(1);setSide();dispatchEvent(new Event('resize'))});
 $('split').addEventListener('pointerup',()=>{$('split').classList.remove('on');save()});$('split').addEventListener('dblclick',()=>{S.side=38;setSide();save();dispatchEvent(new Event('resize'))});
 let listK='',statK='';
-function pcDraw(){if(!isPC())return;const k=[S.lt,S.les,S.slots.length,S.lt==='les'?JSON.stringify(S.done)+doc.wires.length:''].join('|');if(k!==listK){listK=k;sideList()}const n=`부품 ${doc.parts.length}  전선 ${doc.wires.length}${les?'/'+total(les):''}|${Math.round(cam.k*100)}%${run?'  운전 '+clock.toFixed(0)+'초':''}`;if(n!==statK){statK=n;const[a,b]=n.split('|');$('stN').textContent=a;$('stZ').textContent=b}}
+function pcDraw(){if(!isPC())return;const k=[S.lt,S.les,S.slots.length,S.lt==='les'?JSON.stringify(S.done)+doc.wires.length:''].join('|');if(k!==listK){listK=k;sideList()}const n=`부품 ${doc.parts.length}  전선 ${doc.wires.length}${les?'/'+total(les):''}|${Math.round(cam.k*100)}%${run?'  전원 '+clock.toFixed(0)+'초':''}`;if(n!==statK){statK=n;const[a,b]=n.split('|');$('stN').textContent=a;$('stZ').textContent=b}}
 PCQ.addEventListener('change',()=>{listK='';closeSheet();if(doc)draw()});
 addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey,k=e.key.length===1?e.key.toLowerCase():e.key,inp=e.target.matches?.('input:not([type=range]),textarea');
   const hit=f=>{e.preventDefault();hideDrop();f()};

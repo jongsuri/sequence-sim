@@ -1,6 +1,6 @@
 /* ===== 펌프 강제 정지: 무엇이 어떤 순서로 벌어지는가 =====
    매뉴얼에 적힌 동작은 쪽수를 달고, 없는 것은 원리로 풀어 '원리'로 표시한다 */
-const KEQ={chp:'R2',cwp:'R3',wp:'A1',sp:'A2',rp:'RP',ct:'R4',ef:'EF',burner:'burn'};
+const KEQ={chp:'R2',cwp:'R3',wp:'A1',sp:'A2',rp:'RP',ct:'R4',burner:'burn'};
 let KPUMP=k=>k==='cool'?['R2','R3','A1','A2','RP','R4','burn']:['R2','A1','burn'];
 /* [끄면 제어반은, 그대로 두면, 먼저 할 일, 위험도, 쪽] */
 let KTAB={
@@ -49,4 +49,4 @@ function fSteps0(s,k){
   return[keep,['냉각수가 설정보다 차가워진다',s.cwi<26,`냉각수 입구 ${d(s.cwi)}℃`,'62'],[`${CH_A.cwi}℃ 이하가 30분 이어지면 냉각수 입구온도 저 이상`,s.alarm==='cwt',A||'','62'],['냉각수가 너무 차면 결정이 생기기 쉽다',s.cwi<22,'','62']]}
 /* 호기마다 이름, 신호, 쪽수가 달라 여기서 바꿔 내보낸다 */
 const kT=L=>L.map(c=>[UT(c[0]),c[1],UT(String(c[2])),UP(c[3])]);
-const kSteps=(s,k)=>k==='EF'?CU.efSteps(s):kT(kSteps0(s,k)),fSteps=(s,k)=>k==='EF'?CU.efForce(s):kT(fSteps0(s,k));
+const kSteps=(s,k)=>kT(kSteps0(s,k)),fSteps=(s,k)=>kT(fSteps0(s,k));

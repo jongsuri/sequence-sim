@@ -15,19 +15,19 @@ const flt=id=>TB_FAULT.find(f=>f.id===id);
 
 /* ---------- 계통도 ---------- */
 const PIPE={
-suc:['gl','M380 562V165H436','ref',[[380,360,-90]]],
-ecog:['gm','M500 232V440H552','ref',[[500,330,-90]]],
-dis:['gh','M566 232V340H900V562','ref',[[740,340,0],[900,470,90]]],
+suc:['gl','M380 562V141H404','ref',[[380,360,-90]]],
+ecog:['gm','M574 412V160','ref',[[574,330,-90]]],
+dis:['gh','M640 206V340H900V562','ref',[[770,340,0],[900,470,90]]],
 liq1:['lq','M770 718V772H672V488','ref',[[720,772,180]]],
 liq2:['lq','M608 488V772H440V718','ref',[[520,772,180]]],
 hg:['gh','M730 562V524H548V562','ref',[[640,524,180]]],
-mc:['lq','M1000 718V760H1076V140H886','cool',[[1076,330,-90],[980,140,180]]],
-oc:['lq','M1076 296H908','cool',[]],
-mr:['gl','M886 186H990V384H452V562','cool',[[700,384,180]]],
-or:['gl','M866 312V384','cool',[]],
-o1:['oil','M690 285H722','oil',[]],
-o2:['oil','M760 285H850M880 262V240H934V78H650V98','oil',[[934,160,-90],[800,78,180]]],
-od:['oil','M650 214V246','oil',[]],
+mc:['lq','M1000 718V760H1076V110H986','cool',[[1076,350,-90],[1034,110,180]]],
+oc:['lq','M1076 287H980','cool',[]],
+mr:['gl','M986 178H1022V384H452V562','cool',[[700,384,180]]],
+or:['gl','M947 314V384','cool',[]],
+o1:['oil','M790 285H806','oil',[]],
+o2:['oil','M846 285H918M947 262V240H776V202','oil',[[860,240,180]]],
+od:['oil','M734 202V250','oil',[]],
 chwi:['chw','M170 690H262','chw',[]],
 chw:['chw','M262 690H530a50 50 0 0 0 0 -100H262','chw',[[400,690,0],[400,590,180]]],
 chwo:['chw','M262 590H170','chw',[[214,590,180]]],
@@ -37,15 +37,19 @@ cwo:['cw','M1050 590H1118V424H1184V444','cw',[[1118,510,-90]]]};
 const pump=(id,x,y,a,n,l,fl,tx,ty)=>`<g class="lay eq" data-e="${id}" data-l="${l}"><circle class="hlb" cx="${x}" cy="${y}" r="25"/><circle cx="${x}" cy="${y}" r="19" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><g class="rot"><circle cx="${x}" cy="${y}" r="13" fill="none"/><path d="M${x+11} ${y}L${x-7} ${y-10}V${y+10}Z" fill="${TB_FL[fl][1]}" transform="rotate(${a} ${x} ${y})"/></g><text class="s" x="${tx}" y="${ty}">${n}</text></g>`;
 const eq=(id,l,b,t='')=>`<g class="lay eq" data-e="${id}" data-l="${l}">${b}${t}</g>`;
 const box=(x,y,w,h,r,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill||'var(--paper)'}" stroke="var(--ink)" stroke-width="3"/>`,hl=(x,y,w,h,r)=>`<rect class="hlb" x="${x-7}" y="${y-7}" width="${w+14}" height="${h+14}" rx="${r+6}"/>`;
-const imp=(x,y,h,c)=>`<path d="M${x-13} ${y-h*.42}Q${x-2} ${y-h*.4} ${x+6} ${y-h}H${x+15}V${y+h}H${x+6}Q${x-2} ${y+h*.4} ${x-13} ${y+h*.42}Z" fill="${c}" stroke="var(--ink)" stroke-width="2"/><g class="blade" stroke="var(--ink)" stroke-width="2">${[-.7,-.35,0,.35,.7].map(k=>`<path d="M${x-8} ${y+k*h*.5}L${x+13} ${y+k*h}"/>`).join('')}</g>`;
+/* 임펠러 한 단: 달팽이 모양 케이싱(볼류트) 안에서 날개바퀴가 돈다 */
+const stage=(cx,cy,tint,col,out)=>{const pt=(r,a)=>`${(cx+r*Math.cos(a)).toFixed(1)} ${(cy+r*Math.sin(a)).toFixed(1)}`,D=Math.PI/180;let sp='';for(let a=0;a<=360;a+=12)sp+=(a?'L':'M')+pt(50+12*a/360,(out-a+360)*D);
+  let bl='';for(let i=0;i<9;i++){const a=i*40*D;bl+=`<path d="M${pt(13,a)}Q${pt(30,a-.12)} ${pt(43,a-.85)}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`}
+  return`<path d="${sp}Z" fill="${tint}" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round"/><g class="rot"><circle cx="${cx}" cy="${cy}" r="45" fill="${col}" stroke="var(--ink)" stroke-width="2.5"/>${bl}<circle cx="${cx}" cy="${cy}" r="13" fill="#2b2f31"/><circle cx="${cx}" cy="${cy}" r="5" fill="#cfd6da"/></g>`};
+const cog=(cx,cy,r,c,st)=>{const n=Math.round(r*2*Math.PI/9);let d='';for(let i=0;i<n;i++){const a=i*2*Math.PI/n,w=Math.PI/n*.55;d+=[[r,a-w],[r+5,a-w*.7],[r+5,a+w*.7],[r,a+w]].map(([q,b],j)=>`${i||j?'L':'M'}${(cx+q*Math.cos(b)).toFixed(1)} ${(cy+q*Math.sin(b)).toFixed(1)}`).join('')}return`<g class="rot"${st?` style="${st}"`:''}><path d="${d}Z" fill="${c}" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><path d="M${cx-r+5} ${cy}H${cx+r-5}M${cx} ${cy-r+5}V${cy+r-5}" stroke="var(--ink)" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="4" fill="var(--ink)"/></g>`};
 const DG=[['pe',110,'증발압력','kg/㎠',5,[[0,1.95,'#d5352b'],[1.95,2.05,'#e0a800'],[2.05,5,'#2aa64f']],[0,1,2,3,4,5]],['pc',290,'응축압력','kg/㎠',12,[[0,5,'#8d9599'],[5,9.5,'#2aa64f'],[9.5,10,'#e0a800'],[10,12,'#d5352b']],[0,2,4,6,8,10,12]],['dp',470,'유차압','kg/㎠',3,[[0,.8,'#d5352b'],[.8,1.3,'#e0a800'],[1.3,3,'#2aa64f']],[0,1,2,3]],['ip',650,'모터 전류','A',35,[[0,26.9,'#2aa64f'],[26.9,28.2,'#e0a800'],[28.2,35,'#d5352b']],[0,10,20,30]]];
 const ANG=(v,m)=>-120+240*Math.max(0,Math.min(1.03,v/m));
 function dial([id,cx,n,u,m,Z,M]){const cy=896,p=(v,R)=>{const a=ANG(v,m)*Math.PI/180;return`${(cx+Math.sin(a)*R).toFixed(1)} ${(cy-Math.cos(a)*R).toFixed(1)}`};
   return`<g class="lay" data-l="ref cool oil pow"><circle cx="${cx}" cy="${cy}" r="66" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>${Z.map(([a,b,c])=>`<path d="M${p(a,53)}A53 53 0 ${ANG(b,m)-ANG(a,m)>180?1:0} 1 ${p(b,53)}" stroke="${c}" stroke-width="8" fill="none"/>`).join('')}${M.map(v=>{const[x,y]=p(v,37).split(' ');return`<text x="${x}" y="${+y+4}" style="font-size:12px;font-weight:500">${v}</text>`}).join('')}<path id="nd_${id}" d="M${cx} ${cy+8}V${cy-42}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" style="transform-origin:${cx}px ${cy}px"/><circle cx="${cx}" cy="${cy}" r="5" fill="var(--ink)"/><text id="gv_${id}" x="${cx}" y="${cy+42}" style="font-size:18px"></text><text class="s b" x="${cx}" y="${cy-76}">${n}</text><text class="s" x="${cx}" y="${cy+86}" style="font-size:14px">${u}</text></g>`}
 function build(){let o=`<svg id="cSvg" viewBox="0 0 1240 1036" role="img" aria-label="${FULL} 계통도">`;
   /* 기동반 */
-  o+=eq('panel','pow',hl(24,60,300,196,8)+box(24,60,300,196,8)+'<path id="pwA" d="M50 158H112" class="pw"/><path id="pwB" d="M160 158H188" class="pw"/><path id="pwC" d="M188 158V128H204M252 128H276V158" class="pw"/><path id="pwD" d="M188 158V196H204M252 196H276V158" class="pw"/><path id="pwE" d="M276 158H300V48H784V98" class="pw"/><rect x="68" y="150" width="28" height="16" rx="3" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/><rect id="k1" x="112" y="138" width="48" height="40" rx="4" stroke="var(--ink)" stroke-width="2.5"/><rect id="kr" x="204" y="114" width="48" height="28" rx="4" fill="#b4553a" stroke="var(--ink)" stroke-width="2.5"/><path d="M210 128q4 -12 8 0q4 -12 8 0q4 -12 8 0q4 -12 8 0" stroke="#fff" stroke-width="2" fill="none"/><rect id="k2" x="204" y="176" width="48" height="40" rx="4" stroke="var(--ink)" stroke-width="2.5"/>','<text x="174" y="88" style="font-size:18px">6600V 기동반</text><text class="s" x="136" y="164" style="font-size:14px;fill:var(--ink)">MC1</text><text class="s" x="228" y="202" style="font-size:14px;fill:var(--ink)">MC2</text><text class="s" x="82" y="186" style="font-size:13px">퓨즈</text><text class="s" x="228" y="108" style="font-size:13px">리액터</text><text class="s" id="kt" x="174" y="242" style="font-size:15px"></text>');
-  o+=`<g class="lay eq" data-e="cab" data-l="pow"><path d="M300 48H784V98" stroke="transparent" stroke-width="16" fill="none"/></g>`;
+  o+=eq('panel','pow',hl(24,60,300,196,8)+box(24,60,300,196,8)+'<path id="pwA" d="M50 158H112" class="pw"/><path id="pwB" d="M160 158H188" class="pw"/><path id="pwC" d="M188 158V128H204M252 128H276V158" class="pw"/><path id="pwD" d="M188 158V196H204M252 196H276V158" class="pw"/><path id="pwE" d="M276 158H300V24H892V66" class="pw"/><rect x="68" y="150" width="28" height="16" rx="3" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/><rect id="k1" x="112" y="138" width="48" height="40" rx="4" stroke="var(--ink)" stroke-width="2.5"/><rect id="kr" x="204" y="114" width="48" height="28" rx="4" fill="#b4553a" stroke="var(--ink)" stroke-width="2.5"/><path d="M210 128q4 -12 8 0q4 -12 8 0q4 -12 8 0q4 -12 8 0" stroke="#fff" stroke-width="2" fill="none"/><rect id="k2" x="204" y="176" width="48" height="40" rx="4" stroke="var(--ink)" stroke-width="2.5"/>','<text x="174" y="88" style="font-size:18px">6600V 기동반</text><text class="s" x="136" y="164" style="font-size:14px;fill:var(--ink)">MC1</text><text class="s" x="228" y="202" style="font-size:14px;fill:var(--ink)">MC2</text><text class="s" x="82" y="186" style="font-size:13px">퓨즈</text><text class="s" x="228" y="108" style="font-size:13px">리액터</text><text class="s" id="kt" x="174" y="242" style="font-size:15px"></text>');
+  o+=`<g class="lay eq" data-e="cab" data-l="pow"><path d="M300 24H892V66" stroke="transparent" stroke-width="16" fill="none"/></g>`;
   /* 배관 (기기보다 먼저) */
   const pipes=()=>{let r='';for(const id in PIPE){const[f,d,l,a]=PIPE[id];r+=`<g class="lay pp" id="p_${id}" data-e="${id}" data-l="${l}"><path class="cs" d="${d}"/><path class="bs" d="${d}"/><path class="fl" d="${d}" stroke="${TB_FL[f][1]}"/><path class="mvg" d="${d}"/>${a.map(([x,y,r])=>`<path class="ar" d="M11 0L-7 -9V9Z" transform="translate(${x} ${y}) rotate(${r})"/>`).join('')}</g>`}return r};
   /* 증발기, 응축기 통은 관보다 먼저 그려 관이 통 안에 보이게 한다 */
@@ -57,16 +61,18 @@ function build(){let o=`<svg id="cSvg" viewBox="0 0 1240 1036" role="img" aria-l
   o+=eq('or2','ref','<circle class="hlb" cx="520" cy="772" r="24"/><path d="M504 758L536 786V758L504 786Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>','<text class="s" x="590" y="800">2차 오리피스</text>');
   o+=eq('hgv','ref','<circle class="hlb" cx="700" cy="524" r="24"/><path id="hgV" d="M684 510L716 538V510L684 538Z" stroke="var(--ink)" stroke-width="2.5"/>','<text class="s" x="790" y="512">핫가스 <tspan id="q_hg"></tspan></text>');
   /* 압축기 */
-  o+=eq('igv','ref',hl(424,120,36,92,6)+box(424,120,36,92,6)+'<g id="ivs" stroke="#e08a00" stroke-width="5" stroke-linecap="round">'+[138,154,170,186,200].map(y=>`<path d="M433 ${y}H451" style="transform-origin:442px ${y}px"/>`).join('')+'</g>','<text class="s b" x="410" y="104">가이드베인 <tspan id="q_u"></tspan></text>');
-  o+=eq('c1','ref',hl(462,92,68,142,14)+box(462,92,68,142,14,'color-mix(in srgb,#a884e8 28%,var(--paper))')+imp(494,166,52,'#c9b5ef'),'<text class="s b" x="496" y="86" style="font-size:15px">1단</text>');
-  o+=eq('c2','ref',hl(532,92,68,142,14)+box(532,92,68,142,14,'color-mix(in srgb,#e0457b 24%,var(--paper))')+imp(564,166,46,'#f2a3bf'),'<text class="s b" x="566" y="86" style="font-size:15px">2단</text>');
-  o+=eq('gear','oil',hl(602,98,96,116,8)+box(602,98,96,116,8)+'<g class="rot"><circle cx="634" cy="156" r="22" fill="#cfd6da" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="6 4"/></g><g class="rot"><circle cx="672" cy="156" r="15" fill="#aeb8be" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="5 4"/></g>','<text class="s" x="650" y="204" style="font-size:13px">기어·베어링</text>');
-  o+=eq('motor','cool pow',hl(700,98,186,112,14)+'<g class="vib2">'+box(700,98,186,112,14)+[722,740,758,828,846,864].map(x=>`<path d="M${x} 108V200" stroke="var(--dim)" stroke-width="2"/>`).join('')+'</g><circle cx="793" cy="146" r="26" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><g class="rot"><path d="M793 124V168M771 146H815" stroke="#2aa64f" stroke-width="4" stroke-linecap="round"/></g>','<text class="s b hb" x="793" y="194" style="font-size:15px">모터 260kW</text>');
+  /* 축과 이음 통로를 먼저 그려 기기 뒤로 지나가게 한다 */
+  o+='<g class="lay" data-l="ref oil pow cool"><path d="M640 141H820" stroke="var(--ink)" stroke-width="15"/><path d="M640 141H820" stroke="#b9c2c7" stroke-width="10"/><path d="M438 141H470M552 141H600" stroke="var(--ink)" stroke-width="37"/><path d="M438 141H470" stroke="#a884e8" stroke-width="31"/><path d="M552 141H600" stroke="#cf6fc0" stroke-width="31"/><path d="M640 192V212" stroke="var(--ink)" stroke-width="29"/><path d="M640 192V212" stroke="#e0457b" stroke-width="23"/></g>';
+  o+=eq('igv','ref',hl(404,92,38,98,6)+box(404,92,38,98,6)+'<g id="ivs" stroke="#e08a00" stroke-width="6" stroke-linecap="round">'+[106,123,141,159,176].map(y=>`<path d="M413 ${y}H433" style="transform-origin:423px ${y}px"/>`).join('')+'</g>','<text class="s b" x="396" y="64">가이드베인 <tspan id="q_u"></tspan></text>');
+  o+=eq('c1','ref','<circle class="hlb" cx="508" cy="141" r="69"/>'+stage(508,141,'color-mix(in srgb,#a884e8 45%,var(--paper))','#6a3fd0',0),'<text class="s b" x="510" y="64" style="font-size:18px">1단 임펠러</text>');
+  o+=eq('c2','ref','<circle class="hlb" cx="640" cy="141" r="69"/>'+stage(640,141,'color-mix(in srgb,#e0457b 40%,var(--paper))','#c4215d',90),'<text class="s b" x="640" y="64" style="font-size:18px">2단 임펠러</text>');
+  o+=eq('gear','oil',hl(706,84,86,116,8)+box(706,84,86,116,8)+cog(724,150,8,'#8fa0a8','animation-direction:reverse;animation-duration:.4s')+cog(762,150,20,'#f0b429')+'','<text class="s" x="749" y="64">기어</text>');
+  o+=eq('motor','cool pow',hl(806,66,178,134,14)+'<g class="vib2"><rect x="872" y="64" width="40" height="22" rx="3" fill="#8f989c" stroke="var(--ink)" stroke-width="2.5"/>'+box(806,84,178,116,14,'color-mix(in srgb,#2f9e53 26%,var(--paper))')+[822,836,850,942,956,970].map(x=>`<path d="M${x} 94V190" stroke="#2f7d49" stroke-width="4"/>`).join('')+'</g><circle cx="896" cy="132" r="35" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/><g class="rot"><circle cx="896" cy="132" r="28" fill="#2f9e53" stroke="var(--ink)" stroke-width="2"/><path d="M896 106V158M870 132H922M878 114L914 150M914 114L878 150" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="896" cy="132" r="8" fill="#2b2f31"/></g>','<text class="s b hb" x="896" y="190">모터 260kW</text>');
   /* 오일 */
-  o+=eq('tank','oil',hl(604,244,88,68,10)+box(604,244,88,68,10)+'<path d="M606 274H690V302Q690 310 682 310H614Q606 310 606 302Z" fill="#d9a400" opacity=".75"/><path id="htr" d="M616 298l7 -9l7 14l7 -14l7 14l7 -14l7 14l7 -9" fill="none" stroke="var(--dim)" stroke-width="3"/>','<text class="s" x="648" y="328" style="font-size:13px">오일탱크</text>');
-  o+=pump('op',741,285,0,'유압펌프','oil','oil',741,328);
-  o+=eq('filt','oil',hl(784,262,28,46,8)+box(784,262,28,46,8,'#e6d28a')+'<path d="M790 272H806M790 282H806M790 292H806" stroke="var(--ink)" stroke-width="2"/>','<text class="s" x="800" y="328" style="font-size:13px">필터</text>');
-  o+=eq('ocl','oil cool',hl(846,262,62,50,6)+box(846,262,62,50,6,'#c9d6e2')+'<path d="M856 270V304M868 270V304M880 270V304M892 270V304" stroke="#3f62d8" stroke-width="3"/>','<text class="s" x="920" y="330" style="font-size:13px;text-anchor:start">오일냉각기</text>');
+  o+=eq('tank','oil',hl(704,250,86,62,10)+box(704,250,86,62,10)+'<path d="M706 276H788V302Q788 310 780 310H714Q706 310 706 302Z" fill="#d9a400" opacity=".75"/><path id="htr" d="M716 299l7 -9l7 14l7 -14l7 14l7 -14l7 14l7 -9" fill="none" stroke="var(--dim)" stroke-width="3"/>','<text class="s" x="747" y="329" style="font-size:14px">오일탱크</text>');
+  o+=pump('op',826,285,0,'유압펌프','oil','oil',820,329).replace('class="s"','class="s" style="font-size:14px"');
+  o+=eq('filt','oil',hl(866,262,28,46,8)+box(866,262,28,46,8,'#e6d28a')+'<path d="M872 272H888M872 282H888M872 292H888" stroke="var(--ink)" stroke-width="2"/>','<text class="s" x="876" y="329" style="font-size:14px">필터</text>');
+  o+=eq('ocl','oil cool',hl(916,262,62,50,6)+box(916,262,62,50,6,'#c9d6e2')+'<path d="M926 270V304M938 270V304M950 270V304M962 270V304" stroke="#3f62d8" stroke-width="3"/>','<text class="s" x="960" y="330" style="font-size:14px;text-anchor:start">오일</text><text class="s" x="960" y="347" style="font-size:14px;text-anchor:start">냉각기</text>');
   o+=eq('drier','cool',hl(1062,400,28,54,12)+box(1062,400,28,54,12,'#aab5bb')+'<circle cx="1076" cy="482" r="11" fill="#2aa64f" stroke="var(--ink)" stroke-width="2.5"/>','<text class="s" x="1052" y="424" style="font-size:13px;text-anchor:end">필터드라이어</text><text class="s" x="1052" y="487" style="font-size:13px;text-anchor:end">수분지시계</text>');
   /* 물 */
   o+=eq('load','chw',hl(24,566,146,150,8)+box(24,566,146,150,8),'<text x="97" y="632">AHU · FCU</text><text class="s" x="97" y="658">건물 부하</text><text id="q_ld" class="v" x="97" y="686" style="font-size:17px"></text>');
@@ -78,7 +84,7 @@ function build(){let o=`<svg id="cSvg" viewBox="0 0 1240 1036" role="img" aria-l
   o+='<g class="lay" data-l="ref cool oil pow cw chw">'+[['u','가이드베인',846],['dif','디퓨저',890],['hg','핫가스',934]].map(([i,n,y])=>`<text class="s" x="770" y="${y+15}" style="text-anchor:start">${n}</text><rect x="866" y="${y}" width="280" height="20" rx="4" fill="var(--line)"/><rect id="b_${i}" x="866" y="${y}" width="0" height="20" rx="4" fill="${i==='hg'?'#e0457b':'#e08a00'}"/><text id="t_${i}" x="1204" y="${y+16}" style="font-size:17px"></text>`).join('')+'<text id="vm1" x="770" y="992" style="text-anchor:start;font-size:17px"></text></g>';
   /* 이름과 값 */
   const v=(id,x,y,c='v',a='')=>`<text id="q_${id}" class="${c}" x="${x}" y="${y}"${a?` style="text-anchor:${a}"`:''}></text>`,t=(x,y,n)=>`<text class="s" x="${x}" y="${y}">${n}</text>`;
-  o+='<g pointer-events="none"><text x="470" y="644" class="hb">증발기</text><text x="850" y="644" class="hb">응축기</text>'+v('te',360,646,'v hb')+v('tc',960,646,'v hb')+t(214,540,'냉수 출구')+v('cho',214,564)+t(214,756,'냉수 입구')+v('chi',214,780)+t(1130,756,'냉각수 입구')+v('cwi',1130,780)+v('td',760,364,'s')+v('to',648,266,'s')+v('tb',650,122,'s')+v('tw',793,232,'s')+v('cwo',1160,372)+t(1160,350,'냉각수 출구')+'</g></svg>';
+  o+='<g pointer-events="none"><text x="470" y="644" class="hb">증발기</text><text x="850" y="644" class="hb">응축기</text>'+v('te',360,646,'v hb')+v('tc',960,646,'v hb')+t(214,540,'냉수 출구')+v('cho',214,564)+t(214,756,'냉수 입구')+v('chi',214,780)+t(1130,756,'냉각수 입구')+v('cwi',1130,780)+v('td',770,364,'s')+v('to',747,270,'s')+v('tb',749,108,'s')+v('tw',896,222,'s')+v('cwo',1160,372)+t(1160,350,'냉각수 출구')+'</g></svg>';
   return o}
 /* 지금 흐르는 곳 */
 function flows(){const c=tbComp(s),r=c&&s.phase!=='cr',o=s.out,h=s.flowCh>0,w=s.flowCw>0,cool=c&&s.pc-s.pe>.5;return{suc:c,ecog:r,dis:c,liq1:r,liq2:r,hg:o.HGV,mc:cool,oc:cool&&o.OP,mr:cool,or:cool&&o.OP,o1:o.OP,o2:o.OP,od:o.OP,chwi:h,chw:h,chwo:h,cwi:w,cw:w,cwo:w,op:o.OP&&!s.f.opol,chp:s.ilC>0,cwp:s.ilW>0,ct:o.FAN,c1:c,c2:c,gear:c,motor:c,evap:c,cond:c,cab:c}}
@@ -207,7 +213,10 @@ function tRef(){return subs('ref',[['np','명판',()=>TB_NPL.map(([n,L])=>`<h3>$
   ['r134','R134a 압력',()=>`<table class="iot"><tr><th>온도</th><th>kg/㎠ (게이지)</th><th>MPa (게이지)</th></tr>${[-10,-5,0,3,5,7,10,15,20,25,30,32,35,37,40,42,43,45,50].map(t=>`<tr><td>${t}℃</td><td>${f2(tbP(t))}</td><td>${(tbP(t)*.0980665).toFixed(3)}</td></tr>`).join('')}</table><p class="nt">매뉴얼 표의 점 사이를 이어 계산했습니다. 압축기 명판의 설계온도 43℃에서 응축기 최고사용압력 1.00MPa가 되고, 이상 정지 10.00kg/㎠(0.98MPa)는 그 바로 아래입니다. ${pg('78')}</p>`]])}
 
 /* ---------- 그리기 ---------- */
-const TAB=[['op','운전',tOp],['cir','시퀀스 회로',tCir],['flt','이상·경보',tFlt],['proc','작업 순서',tProc],['io','입출력',tIO],['man','한글 안내서',tMan],['ref','기준값',tRef]];
+/* 조작판넬 (panel.js) */
+const PX=()=>({k:'tb',s,P,prn,pg,phase:()=>PH[s.phase][0]+(s.alarm?' - '+flt(s.alarm).n:''),get:k=>k.startsWith('tm.')?s.tm[k.slice(3)]:s[k],set:(k,v)=>{if(k.startsWith('tm.'))s.tm[k.slice(3)]=P.tm[k.slice(3)]=v;else{s[k]=v;if(KEEP.includes(k))P.set[k]=v}}});
+const tPan=()=>Panel.html(PX());
+const TAB=[['op','운전',tOp],['pan','조작판넬',tPan],['cir','시퀀스 회로',tCir],['flt','이상·경보',tFlt],['proc','작업 순서',tProc],['io','입출력',tIO],['man','한글 안내서',tMan],['ref','기준값',tRef]];
 function bar(){const[t,c]=PH[s.phase];$('cSt').className=s.alarm?'bad':c;$('cSt').innerHTML=`<i></i>${s.alarm&&s.phase==='stop'?'이상 정지':t}`;
   $('cMsg').innerHTML=s.alarm?`<b>${flt(s.alarm).n}</b> ${s.msg}`:s.msg?`<b>${s.msg}</b>`:s.warn?s.warn:s.phase==='stop'?'운전을 누르면 순서대로 기동합니다.':s.phase==='oil'?`오일 순환 ${mm(s.oilT)} / ${mm(s.tm.oilOn)}`:s.phase==='run'?`냉수 출구 ${f1(s.cho)}℃`:s.phase==='coast'?`${mm(s.pt)} / ${mm(s.tm.oilOff)}`:s.phase==='idle'?`냉수가 ${f1(s.sv+s.dAuto)}℃가 되면 다시 켜집니다.`:'';
   $('cGo').disabled=s.phase!=='stop'||!!s.alarm;$('cNo').disabled=s.phase==='stop'||s.phase==='vclose'||s.phase==='coast'&&!s.auto;$('cRe').disabled=!s.alarm;for(const b of $('cBar').querySelectorAll('[data-x]'))b.setAttribute('aria-pressed',+b.dataset.x===P.spd)}
@@ -247,6 +256,7 @@ function init(){Chiller.unbuild();paneKey='';const C=$('chill');C.classList.remo
   box.addEventListener('keydown',e=>{if(e.target.dataset?.bn&&e.key==='Enter')e.target.blur()});
   box.addEventListener('input',e=>{const t=e.target;if(t.id==='cQ'){q=t.value;return pane(true)}const k=t.dataset.s;if(!k)return;const v=k==='load'?+t.value/100:+t.value;s[k]=v;if(KEEP.includes(k))P.set[k]=v;t.nextElementSibling.textContent=t.value+t.nextElementSibling.dataset.u;save()});
   box.onclick=e=>{const t=e.target,g=a=>t.closest(`[data-${a}]`)?.dataset[a];let v;
+    if((v=g('pn'))!=null){Panel.act(PX(),v);s.inn=tbIn(s);paint();bar();save();return pane(true)}
     if((v=g('sb'))!=null){P.sub[v]=t.closest('[data-sb]').dataset.v;save();return pane(true)}
     if((v=g('tb'))!=null)return goTab(v);
     if((v=g('ch'))!=null){chap=+v;return pane(true)}

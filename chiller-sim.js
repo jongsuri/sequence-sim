@@ -18,7 +18,7 @@ const chCool=s=>s.mode==='cool';
 /* 입력 신호: 외부 접점과 릴레이 */
 function chIn(s){const o=s.out,f=s.f;
   const m52CH=!!(((o.R2||s.force.R2)&&!f.chwp)||s.spare),FS1=m52CH&&(!f.chwf||s.spare),m52CO=!!((o.R3||s.force.R3)&&!f.cwp),FS2=m52CO&&!f.cwf;
-  return{F52:!!((o.EF||s.force.EF)&&!f.exf),m52CH,FS1,m52CO,FS2,R6:m52CH&&FS1,R7:m52CO&&FS2,R8:s.remote}}
+  return{m52CH,FS1,m52CO,FS2,R6:m52CH&&FS1,R7:m52CO&&FS2,R8:s.remote}}
 /* 버너: 최소 불은 난방 최대 연료의 25%(가정). 화면의 버너밸브 %는 최소 불을 0으로 본 값이다 */
 /* 밸브 제어(PI): 켜질 때 지금 개도에서 튀지 않고 이어 받아 조금씩만 움직인다. 난방은 꺼지는 온도와 켜지는 온도의 가운데를 목표로 한다(가정) */
 const PID={cool:[.1,900,.0008],heat:[.08,1500,.0004]};
@@ -27,8 +27,8 @@ const F0=.25,uMin=s=>chCool(s)?F0*NP.gh/NP.gc:F0,uVal=s=>s.flame?Math.max(0,(s.u
 /* 실제로 도는가: 제어반 출력이 있어도 강제 정지한 펌프는 돌지 않는다 */
 const chOn=(s,k)=>(!!s.out[k]||!!s.force[k])&&!s.kill[k];
 const chFlow=s=>{const x=chIn(s);return{chw:!!(s.spare||(x.R6&&!s.kill.R2)),cw:!!(x.R7&&!s.kill.R3)}};
-const KMAP={R2:'chwp',R3:'cwp',A1:'wpol',A2:'spol',RP:'rpol',burn:'burn',EF:'exf'};
-let KN={R2:'냉온수펌프',R3:'냉각수펌프',A1:'희액펌프',A2:'농액펌프',RP:'냉매펌프',R4:'냉각탑 팬',burn:'버너',EF:'급배기팬'};
+const KMAP={R2:'chwp',R3:'cwp',A1:'wpol',A2:'spol',RP:'rpol',burn:'burn'};
+let KN={R2:'냉온수펌프',R3:'냉각수펌프',A1:'희액펌프',A2:'농액펌프',RP:'냉매펌프',R4:'냉각탑 팬',burn:'버너'};
 /* 펌프 강제 정지와 다시 돌리기 */
 function chKill(s,k){const f=KMAP[k];
   if(s.kill[k]){delete s.kill[k];if(f)delete s.f[f];chLog(s,KN[k]+' 자동으로 되돌림');return}
@@ -37,15 +37,17 @@ function chKill(s,k){const f=KMAP[k];
 function chForce(s,k){
   if(s.force[k]){delete s.force[k];chLog(s,KN[k]+' 자동으로 되돌림');return}
   if(s.kill[k])chKill(s,k);s.force[k]=true;s.kt[k]=s.t;s.kl=k;s.km='on';s.k0={u:s.u,th:s.th,cho:s.cho,tg:s.tg,pg:s.pg||12,tc:s.tc,ta:s.ta,te:s.te,cwi:s.cwi,conc:s.conc,xm:s.xm,q:s.q,t:s.t,tw:s.tw,on:!!s.out[k]};chLog(s,KN[k]+' 강제 투입',1)}
-const OUT0=()=>({R1:false,R2:false,R3:false,R4:false,burn:false,RP:false,A1:false,A2:false,EF:false});
+const OUT0=()=>({R1:false,R2:false,R3:false,R4:false,burn:false,RP:false,A1:false,A2:false});
+/* 운전 상태 표시: 운전을 누른 뒤부터 정지를 누르거나 이상이 날 때까지 */
+const chRun=s=>['chw','cw','sol','purge','ign','run'].includes(s.phase);
 function chGo(s,p){s.phase=p;s.pt=0}
 function chOut(s,k,v,name){if(!!s.out[k]===!!v)return;s.out[k]=!!v;chLog(s,name+(v?' 기동':' 정지'))}
 function chStart(s){
   if(s.phase!=='stop')return'정지 상태에서만 기동할 수 있어요.';if(s.alarm)return'알람을 리셋한 뒤 기동하세요.';if(s.frozen)return'동파된 상태예요. 처음부터 다시 시작하세요.';
-  s.dl=false;s.out=OUT0();s.msg='';chLog(s,'운전 누름');if(CH_A.v4){chOut(s,'EF',1,KN.EF);chGo(s,'fan')}else{chOut(s,'R2',1,KN.R2);chGo(s,'chw')}return''}
-function chStop(s){if(!['fan','chw','cw','sol','purge','ign','run'].includes(s.phase))return'';s.msg='';chLog(s,'정지 누름');
-  if(s.phase==='run'&&s.flame){chGo(s,'low');chLog(s,'버너 저연소');if(CH_A.v4)chOut(s,'RP',0,KN.RP)}else{s.out.burn=false;s.flame=false;if(['fan','chw','cw'].includes(s.phase)){s.out=OUT0();chGo(s,'stop');chLog(s,'완전 정지')}else{if(CH_A.v4)chOut(s,'EF',0,KN.EF);chGo(s,'dil');chLog(s,'정지 희석운전 시작')}}return''}
-function chAlarm(s,id){const F=CH_FAULT.find(f=>f.id===id);if(s.alarm)return;s.alarm=id;s.al.unshift([s.t,F.n]);s.out.R1=true;s.buz=true;s.flame=false;s.out.burn=false;s.msg='';chLog(s,'알람: '+F.n,1);if(CH_A.v4)chOut(s,'EF',0,KN.EF);
+  s.dl=false;s.out=OUT0();s.msg='';chLog(s,'운전 누름');chOut(s,'R2',1,KN.R2);chGo(s,'chw');return''}
+function chStop(s){if(!['chw','cw','sol','purge','ign','run'].includes(s.phase))return'';s.msg='';chLog(s,'정지 누름');
+  if(s.phase==='run'&&s.flame){chGo(s,'low');chLog(s,'버너 저연소');if(CH_A.v4)chOut(s,'RP',0,KN.RP)}else{s.out.burn=false;s.flame=false;if(['chw','cw'].includes(s.phase)){s.out=OUT0();chGo(s,'stop');chLog(s,'완전 정지')}else{chGo(s,'dil');chLog(s,'정지 희석운전 시작')}}return''}
+function chAlarm(s,id){const F=CH_FAULT.find(f=>f.id===id);if(s.alarm)return;s.alarm=id;s.al.unshift([s.t,F.n]);s.out.R1=true;s.buz=true;s.flame=false;s.out.burn=false;s.msg='';chLog(s,'알람: '+F.n,1);
   if(F.stop==='now'){for(const[k,n]of[['A1',KN.A1],['A2',KN.A2],['RP',KN.RP],['R3',KN.R3],['R4','냉각탑 팬']])chOut(s,k,0,n);s.tw=s.cho;chGo(s,'trip');chLog(s,'즉시 정지',1)}
   else if(F.stop==='evap'){for(const[k,n]of[['A1',KN.A1],['A2',KN.A2],['RP',KN.RP],['R3',KN.R3],['R4','냉각탑 팬']])chOut(s,k,0,n);chGo(s,'edil');chLog(s,'냉온수펌프만 남기고 정지',1)}
   else{if(id==='cwp'||id==='cwf')chOut(s,'R3',0,KN.R3);if(id==='rpol')chOut(s,'RP',0,KN.RP);if(id==='spol')chOut(s,'A2',0,KN.A2);if(id==='wpol')chOut(s,'A1',0,KN.A1);chGo(s,'adil');chLog(s,'이상정지 희석운전 시작',1)}}
@@ -54,7 +56,7 @@ function chReset(s){if(!s.alarm)return'';if(s.phase!=='trip')return'희석운전
 function chFault(s,id){if(s.f[id]){delete s.f[id];for(const k in KMAP)if(KMAP[k]===id)delete s.kill[k];chLog(s,'원인 해결: '+CH_FAULT.find(f=>f.id===id).n);return}s.f[id]=true;chLog(s,'고장 발생: '+CH_FAULT.find(f=>f.id===id).n,1)}
 /* 정상 운전 상태로 바로 가기: 정격 근처에서 시작해 1시간을 미리 돌려 안정시킨다 */
 function chJump(s){const k=chCool(s),L=Math.min(1,s.load),n=chNew(s.mode),keep={vs:s.vs,sv:s.sv,hsv:s.hsv,hdf:s.hdf,load:s.load,wb:s.wb,amb:s.amb,prot:s.prot,t:s.t};Object.assign(s,n,keep);
-  s.out={...OUT0(),R2:true,R3:k,R4:k,A1:true,A2:k,RP:k,burn:true,EF:!!CH_A.v4};s.flame=true;s.phase='run';s.pt=999;s.ahu=true;s.fan=k;s.u=s.I=Math.max(uMin(s),L*(k?.9:1));s.ign0=-9e9;s.hold=true;s.b=s.q=s.rq=L;
+  s.out={...OUT0(),R2:true,R3:k,R4:k,A1:true,A2:k,RP:k,burn:true};s.flame=true;s.phase='run';s.pt=999;s.ahu=true;s.fan=k;s.u=s.I=Math.max(uMin(s),L*(k?.9:1));s.ign0=-9e9;s.hold=true;s.b=s.q=s.rq=L;
   if(k){s.cho=s.sv;s.chi=s.sv+NP.dc*L;s.cwi=Math.max(27,s.wb+3);s.cwo=s.cwi+NP.dw*L;s.te=s.sv-2*L;s.xw=57;s.conc=57+5.2*L;s.xm=57+3*L;s.tc=s.cwo+3.5*L;s.ta=s.cwi+5*L;s.tl=tSol(s.tc,s.conc);s.tg=tSol(s.tl,s.xm)+5*L}
   else{s.cho=s.hsv-1;s.chi=s.cho-NP.dh*L;s.th=s.cho+4*L;s.te=45;s.cwi=s.amb+1.5;s.xw=s.xm=s.conc=55;s.tg=tSol(s.th,55)+4.5*L;s.ta=s.tg-8;s.tl=s.th;s.tc=s.th-1;s.cwo=44}
   s.ex=12+.62*s.tg+20;const t=s.t;for(let i=0;i<3600;i++)chTick(s,1);s.t=t;s.vp=vpNew();s.vp.line=18;s.al=[];s.hist=[];s.log=[];chLog(s,'정상 운전 상태에서 시작')}
@@ -63,16 +65,15 @@ let SITE={when:'12월 24일 17:54',chi:55.3,cho:55.1,cwi:23.5,cwo:44.1,te:37.5,t
 function chSite(s,W){const V={...SITE,...W};chJump(s);Object.assign(s,{chi:V.chi,cho:V.cho,tw:V.cho,cwi:V.cwi,cwo:V.cwo,te:V.te,tc:V.tc,tl:V.tl,tg:V.tg,ex:V.ex,conc:V.conc,xw:V.conc,xm:V.conc,th:tDew(V.tg,V.conc),ta:V.tg-3,q:(V.cho-V.chi)/NP.dh,b:0,flame:true,ign0:-9e9});s.vp.nc=0;s.vp.line=V.vac;s.out.burn=true;s.hold=true;s.u=uMin(s)+V.uv/100*(1-uMin(s));s.log=[];chLog(s,V.when+' 실제 화면 값에서 시작')}
 /* 정지하고 하루 지나 식은 상태 */
 function chCold(s){const n=chNew(s.mode),keep={vs:s.vs,sv:s.sv,hsv:s.hsv,hdf:s.hdf,load:s.load,wb:s.wb,amb:s.amb,prot:s.prot,t:s.t},a=s.amb;Object.assign(s,n,keep);s.tg=s.tl=s.tc=s.ta=s.te=s.th=s.cho=s.chi=s.tw=s.ex=a;s.cwi=s.cwo=a;s.vp.gas=14;s.log=[];chLog(s,'정지 후 하루가 지나 식은 상태')}
-/* 4호기 순서 (매뉴얼 24, 68, 76쪽): 급배기팬 → 냉온수펌프 → 냉각수펌프 → 연소 → 흡수액펌프 1과 냉매펌프 → 5분 뒤 흡수액펌프 2 */
+/* 4호기 순서 (매뉴얼 24, 68, 76쪽): 냉온수펌프 → 냉각수펌프 → 연소 → 흡수액펌프 1과 냉매펌프 → 5분 뒤 흡수액펌프 2 */
 function chSeq4(s,x,k,dil){const f=s.f,o=s.out,go=()=>{o.burn=true;s.msg='';chLog(s,'연소기 운전 신호 (2DO7), 제어밸브 저연소 위치, 프리퍼지');chGo(s,'purge')};
-  if(s.phase==='fan'){if(!x.F52){if(s.pt>4)s.msg='급배기팬 인터록 확인 중'}else if(s.pt>=3){s.msg='';chLog(s,'급배기팬 인터록 확인 (52F → 2DI8)');chOut(s,'R2',1,KN.R2);chGo(s,'chw')}}
-  else if(s.phase==='chw'){if(!x.m52CH){if(s.pt>4)s.msg='냉온수펌프 인터록 확인 중'}else if(!x.FS1){if(s.pt>4)s.msg='냉온수 유량 확인 중'}else if(s.pt>=5){s.msg='';chLog(s,'냉온수펌프 인터록 (1DI3), 유량 (1DI1) 확인');if(k){chOut(s,'R3',1,KN.R3);chGo(s,'cw')}else go()}}
+  if(s.phase==='chw'){if(!x.m52CH){if(s.pt>4)s.msg='냉온수펌프 인터록 확인 중'}else if(!x.FS1){if(s.pt>4)s.msg='냉온수 유량 확인 중'}else if(s.pt>=5){s.msg='';chLog(s,'냉온수펌프 인터록 (1DI3), 유량 (1DI1) 확인');if(k){chOut(s,'R3',1,KN.R3);chGo(s,'cw')}else go()}}
   else if(s.phase==='cw'){if(!x.m52CO){if(s.pt>4)s.msg='냉각수펌프 인터록 확인 중'}else if(s.pt>=CH_A.wait){chLog(s,'냉각수펌프 인터록 (1DI4) 확인');go()}}
   else if(s.phase==='purge'){if(s.pt>=CH_A.purge){chLog(s,'점화');chGo(s,'ign')}}
   else if(s.phase==='ign'){const bad=f.burn||f.gas||f.blow;if(bad){if(s.pt>=4)chAlarm(s,f.gas?'gas':f.blow?'blow':'burn')}else if(f.ign||s.kill.burn){s.msg='착화 완료 확인 중';if(s.pt>=180)chAlarm(s,'ign')}
     else if(s.pt>=2){s.msg='';s.flame=true;s.I=s.u=uMin(s);s.ign0=s.t;chLog(s,'착화 완료 (CR1 → 4X3 → 2DI9), 저연소 3분 시작');chOut(s,'A1',1,KN.A1);chGo(s,'run')}}
   else if(s.phase==='run'){if(k&&!o.A2&&s.pt>=300&&!f.spol&&!s.alarm){chLog(s,'흡수액펌프 2 운전 지연 5분 지남');chOut(s,'A2',1,KN.A2)}if(!s.ahu&&s.pt>60){s.ahu=true;chLog(s,'AHU, FCU 켬 (부하 투입)')}}
-  else if(s.phase==='low'){if(s.pt>=60){s.flame=false;o.burn=false;chLog(s,'버너 정지 (저연소 1분 경과)');chOut(s,'EF',0,KN.EF);chGo(s,'dil');chLog(s,'정지 희석운전 시작')}}
+  else if(s.phase==='low'){if(s.pt>=60){s.flame=false;o.burn=false;chLog(s,'버너 정지 (저연소 1분 경과)');chGo(s,'dil');chLog(s,'정지 희석운전 시작')}}
   else if(dil||s.phase==='edil'){if(o.RP)chOut(s,'RP',0,KN.RP);if(o.R3&&s.pt>30)chOut(s,'R3',0,KN.R3);/* 냉온수펌프는 희석이 끝날 때까지 돌린다 (26쪽) */
     if((s.pt>=300&&s.tg<=CH_A.dilEnd)||s.pt>=CH_A.dilMax){for(const q of['A1','A2','R3','R2'])chOut(s,q,0,KN[q]);s.dl=true;
       if(s.alarm){chGo(s,'trip');chLog(s,'이상 정지. 원인을 고친 뒤 리셋',1)}else{s.ahu=false;chGo(s,'stop');chLog(s,'완전 정지. AHU, FCU 끔')}}}}
@@ -92,7 +93,7 @@ function chTick(s,dt){
   else if(dil||s.phase==='edil'){if(o.R3&&s.pt>120&&s.tg<CH_A.cwOff)chOut(s,'R3',0,KN.R3);
     if((s.pt>=300&&s.tg<=CH_A.dilEnd)||s.pt>=CH_A.dilMax){for(const[q,n]of[['RP',KN.RP],['A2',KN.A2],['A1',KN.A1],['R3',KN.R3],['R4','냉각탑 팬'],['R2',KN.R2]])chOut(s,q,0,n);
       if(s.alarm){chGo(s,'trip');chLog(s,'이상 정지. 원인을 고친 뒤 리셋',1)}else{s.ahu=false;chGo(s,'stop');chLog(s,'완전 정지. AHU, FCU 끔')}}}
-  const seq=['fan','chw','cw','sol','purge','ign','run','low','dil'].includes(s.phase);
+  const seq=['chw','cw','sol','purge','ign','run','low','dil'].includes(s.phase);
   if(k&&o.R3){if(!s.fan&&s.cwi>=CH_A.fanOn)s.fan=true;if(s.fan&&s.cwi<=CH_A.fanOff)s.fan=false;if(f.cwt)s.fan=true;if(f.htgP)s.fan=false}else s.fan=false;
   if(!!o.R4!==s.fan)chOut(s,'R4',s.fan,'냉각탑 팬');s.fanv=o.R4?Math.max(0,Math.min(10,(s.cwi-27)*2)):0;
   /* 버너 개도 */
@@ -123,11 +124,10 @@ function chTick(s,dt){
   const H=s.hist,l=H[H.length-1];if(!l||s.t-l[0]>=10||s.t<l[0]){H.push([s.t,s.cho,s.tg,s.pg,s.conc,s.te,s.cwi,uVal(s)*100]);if(H.length>720)H.shift()}
   /* 경보 감시 */
   if(!s.alarm&&s.phase!=='stop'){x=chIn(s);
-    const late=!['fan','chw'].includes(s.phase)&&(s.out.R2||!CH_A.v4);
+    const late=!['chw'].includes(s.phase)&&(s.out.R2||!CH_A.v4);
     s.lvt=seq&&(f.level||(s.phase==='run'&&s.lv<.5))?(s.lvt||0)+dt:0;
     if(late&&!x.m52CH)chAlarm(s,'chwp');else if(late&&!x.FS1)chAlarm(s,'chwf');
     else if(k&&['sol','purge','ign','run','low'].includes(s.phase)&&!x.m52CO)chAlarm(s,'cwp');else if(k&&['sol','purge','ign','run','low'].includes(s.phase)&&!x.FS2)chAlarm(s,'cwf');
-    else if(CH_A.v4&&s.out.EF&&s.phase!=='fan'&&!x.F52)chAlarm(s,'exf');
     else if(s.pg>=CH_A.pg&&!f.htgT&&k)chAlarm(s,'htgP');else if(s.tg>=(k?CH_A.tgC:CH_A.tgH))chAlarm(s,'htgT');
     else if(s.lvt>CH_A.lvT)chAlarm(s,'level');else if(seq&&f.rpol&&k)chAlarm(s,'rpol');else if(seq&&f.spol&&k)chAlarm(s,'spol');else if(seq&&f.wpol)chAlarm(s,'wpol');else if(seq&&f.sensor)chAlarm(s,'sensor');
     else if(run&&(s.flame||s.kill.burn)&&(f.burn||f.gas||f.blow||f.ign))chAlarm(s,f.gas?'gas':f.blow?'blow':f.burn?'burn':'ign');

@@ -6,7 +6,7 @@ const HOLD={};
 function loadP(u){let P={v:3,sub:{},vs:{},mode:'cool',sv:7,hsv:u.hsv,hdf:3,tab:'op',spd:10,lay:'all',ck:{},z:0};
 try{const o=JSON.parse(localStorage.getItem(u.key)||'{}');if(!(o.v>=2))o.sv=7;/* 예전에 하나였던 공조기 값은 여름과 겨울에 똑같이 나눠 준다 */
   if(o.B&&!(o.v>=3))for(const m of['cool','heat']){const c={};for(const k of['by','ahu','occ','oa','n'])if(o.B[k]!=null)c[k]=o.B[k];if(o.load!=null)c.pct=o.load;o.B[m]={...c,...o.B[m]}}o.v=3;Object.assign(P,o)}catch{}
-{const b=P.B||{};P.B={use:b.use||BL0.use,py:b.py||BL0.py,fl:b.fl||BL0.fl,cool:{...BL0.cool,...b.cool},heat:{...BL0.heat,...b.heat}}}
+{const b=P.B||{};P.B={use:b.use||BL0.use,py:b.py||BL0.py,fl:b.fl||BL0.fl,cool:{...BL0.cool,...b.cool},heat:{...BL0.heat,...b.heat}};for(const m of['cool','heat'])P.B[m].oa=Math.min(100,P.B[m].oa)}
 P.vs={cool:{...P.vs?.cool},heat:{...P.vs?.heat}};P.sub??={};P.site={...u.SITE,...P.site};if(u.nOne)P.B.cool.n=P.B.heat.n=1;return P}
 chUse('u12');let P=loadP(CU);
 const save=()=>{try{localStorage.setItem(CU.key,JSON.stringify(P))}catch{}};
@@ -36,9 +36,11 @@ chwo:['chw','M292 400H180','chw',[[212,400,180]],'증발기를 나와 건물로 
 spray:['ref','M335 590V690H274V335H405','ref',[[274,590,-90]],'냉매펌프가 증발기 위로 올려 뿌리는 냉매입니다.'],
 pb:['ref','M364 592V650H455','heat',[],'B밸브 배관. 난방 때 응축한 냉매를 흡수기로 넘깁니다.'],
 weak:['weak','M480 660V690H1190V165H1040V192','sol',[[570,690,0],[1190,430,-90]],'희액이 희액펌프로 두 열교환기를 지나 고온재생기로 올라갑니다.'],
-mid:['mid','M905 545H868V590H790V660H758V112H505V136','sol',[[830,590,180],[758,300,-90]],'고온재생기에서 나온 중간액이 압력차로 저온재생기까지 갑니다.'],
+mid0:['mid','M905 545H868V590H825','sol heat',[[846,590,180]],'고온재생기에서 나온 뜨거운 용액입니다. 냉방 때는 고온열교환기로, 난방 때는 C밸브로 갑니다.'],
+mid:['mid','M825 590H790V660H758V112H505V136','sol',[[758,300,-90]],'고온재생기에서 나온 중간액이 압력차로 저온재생기까지 갑니다.'],
 strong:['strong','M560 178H688V660H656V335H455','sol',[[688,420,90],[656,500,-90]],'저온재생기의 농액이 농액펌프로 저온열교환기를 거쳐 흡수기에 뿌려집니다.'],
-stH:['steam','M935 78H545V150','ref',[[720,78,180]],'고온재생기에서 나온 냉매증기입니다.'],
+stH0:['steam','M935 78H835','ref heat',[[884,78,180]],'고온재생기에서 나온 냉매증기입니다. 냉방 때는 저온재생기로, 난방 때는 A밸브로 갑니다.'],
+stH:['steam','M835 78H545V150','ref',[[700,78,180]],'냉방 때 저온재생기로 가는 냉매증기입니다.'],
 stL:['steam','M545 150H460a10 10 0 0 0 0 20H535a10 10 0 0 1 0 20H478','ref',[],'저온재생기 관 안의 증기가 중간액에 열을 주고 응축합니다.'],
 drain:['ref','M478 190V224H400V200','ref',[],'응축한 냉매가 오리피스를 거쳐 응축기로 갑니다.'],
 pa:['steam','M835 78V372H572','heat',[[620,372,180]],'A밸브 배관. 난방 때 증기를 하부 통으로 바로 보냅니다.'],
@@ -81,7 +83,7 @@ function build(){
   if(CU.ehx!==false)o+=shell('ehx','sol gas','<rect class="hlb" x="1166" y="192" width="72" height="80" rx="6"/><rect x="1174" y="200" width="56" height="64" rx="4" fill="#8d9599" stroke="var(--ink)" stroke-width="2.5"/><path d="M1190 200V264" stroke="#e2b500" stroke-width="9"/><path d="M1214 200V264" stroke="#4f575b" stroke-width="9"/><path d="M1197 216H1207M1197 232H1207M1197 248H1207" stroke="var(--ink)" stroke-width="2.5"/>','<text class="s" x="1156" y="96">배기가스</text><text class="s" x="1156" y="114">열교환기</text>');
   o+=shell('dhx','sol ref','<rect class="hlb" x="408" y="206" width="84" height="36" rx="5"/><path d="M462 219H486M462 230H486" stroke="var(--ink)" stroke-width="8"/><path d="M462 219H485M462 230H485" stroke="#e2b500" stroke-width="5"/><rect x="416" y="212" width="46" height="25" rx="3" fill="#a9bcd0" stroke="var(--ink)" stroke-width="2.5"/><path d="M424 224H454" stroke="#7288ea" stroke-width="6"/>','<text class="s" x="439" y="268.5" style="font-size:12px">드레인 열교환기</text>');
   o+=shell('burner','gas','<rect class="hlb" x="985" y="428" width="86" height="136" rx="20"/><g class="flame"><path d="M1028 432C1050 466 1066 490 1060 520C1056 540 1042 548 1028 548C1014 548 1000 540 996 520C990 490 1012 476 1028 432Z" fill="#ef3b1f"/><path d="M1028 480C1040 500 1046 512 1042 528C1040 540 1034 545 1028 545C1022 545 1016 540 1014 528C1010 512 1020 504 1028 480Z" fill="#ffc53d"/></g><rect x="1010" y="548" width="36" height="22" rx="3" fill="#4a4c48"/><path class="kx" d="M1008 484L1048 524M1048 484L1008 524"/>');
-  o+=pump('rp',335,690,180,['냉매펌프','ref','ref'],335,728)+pump('wp',480,690,0,[KN.A1,'sol','weak'],480,728)+pump('sp',624,178,0,[KN.A2,'sol','strong'],628,152)+pump('chp',208,520,0,['냉온수펌프','chw','chw'],150,562)+pump('cwp',150,738,0,['냉각수펌프','cw','cw'],150,712)+(CH_A.v4?pump('ef',950,640,0,['급배기팬','gas','air'],950,678):'');
+  o+=pump('rp',335,690,180,['냉매펌프','ref','ref'],335,728)+pump('wp',480,690,0,[KN.A1,'sol','weak'],480,728)+pump('sp',624,178,0,[KN.A2,'sol','strong'],628,152)+pump('chp',208,520,0,['냉온수펌프','chw','chw'],150,562)+pump('cwp',150,738,0,['냉각수펌프','cw','cw'],150,712);
   o+=valve('va',835,372,'A',860,379,1)+valve('vb',410,650,'B',388,682)+valve('vc',825,450,'C',850,457,1);
   /* 추기장치 */
   o+=shell('tank','vac','<rect class="hlb" x="636" y="917" width="128" height="86" rx="20"/><rect x="644" y="925" width="112" height="70" rx="16" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/><path d="M645.5 967H754.5V979Q754.5 993.5 740 993.5H660Q645.5 993.5 645.5 979Z" fill="#e2b500"/><rect id="zTank" x="645.5" y="926.5" width="109" height="41" rx="14" fill="#35b6ff" opacity="0"/><g class="bub">'+[676,694,712,732].map((x,i)=>`<circle cx="${x}" cy="975" r="${3+i%2}" fill="#fff" stroke="#8a7a20" style="animation-delay:${i*.35}s"/>`).join('')+'</g><path d="M716 937H730L726 949H720Z" fill="var(--ink)"/>','<text class="s" x="700" y="1017">저실(추기탱크)</text>');
@@ -96,26 +98,28 @@ function build(){
   o+='<g pointer-events="none" class="lay" data-l="vac"><circle cx="900" cy="806" r="24" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/><text id="q_line" x="900" y="811" style="font-size:15px"></text><text class="s" x="900" y="775" style="font-size:14px">진공센서</text></g>';
   /* 이름과 값 */
   const tx=(x,y,t,c='')=>`<text class="${c}" x="${x}" y="${y}">${t}</text>`,val=(id,x,y,c='v',a)=>`<text id="q_${id}" class="${c}" x="${x}" y="${y}"${a?` style="text-anchor:${a}"`:''}></text>`;
-  o+='<g pointer-events="none">'+tx(362,36,'응축기')+tx(496,36,'저온재생기')+tx(346,283,'증발기')+tx(518,283,'흡수기')+tx(1028,46,'고온재생기');
+  o+='<g pointer-events="none">'+tx(362,36,'<tspan id="nmC"></tspan>')+tx(496,36,'<tspan id="nmL"></tspan>')+tx(346,283,'증발기')+tx(518,283,'흡수기')+tx(1028,46,'고온재생기');
   o+=val('cwo',240,72)+val('cwi',110,680)+val('cho',110,372)+val('chi',110,592)+val('te',352,565,'v w')+val('tc',362,201,'v w')+val('tl',532,234)+val('tg',1028,112)+val('pg',1028,138,'s')+val('ex',1140,34)+val('conc',618,222)+val('hz',CH_A.v4?566:540,716,'s')+val('vac',430,283,'s')+val('u',1046,636,'v','start');
   o+=tx(240,50,'냉각수 출구','s')+tx(110,658,'냉각수 입구','s')+tx(110,350,'<tspan id="nmO">냉수 출구</tspan>','s')+tx(110,614,'<tspan id="nmI">냉수 입구</tspan>','s')+tx(1140,14,'배기가스','s')+'</g></svg>';
   return o}
 
 /* 지금 어디가 흐르는가 */
 function flows(){const k=chCool(s),o={R1:s.out.R1};for(const i of['A1','A2','RP','R4'])o[i]=chOn(s,i);const cf=chFlow(s),x={R6:cf.chw,R7:cf.cw,m52CH:!!(cf.chw||s.f.chwf&&chOn(s,'R2')),m52CO:!!(cf.cw||s.f.cwf&&chOn(s,'R3'))},st=s.tg>88&&(s.flame||s.tg>92),m=st||s.flame;
-  return{ef:chOn(s,'EF'),weak:o.A1,mid:k&&o.A1&&s.tg>60,strong:k&&o.A2&&!s.vp.crys,stH:(k&&m)||(!k&&m),stL:k&&m,drain:k&&m,utube:k&&(m||o.RP),spray:o.RP,cw1:x.R7,cw2:x.R7,cw3:x.R7,chwi:x.R6,chw:x.R6,chwo:x.R6,pa:(!k||s.drain)&&m,pb:!k&&m,pc:(!k||s.drain)&&(o.A1||s.drain),gas:s.flame,exh:s.flame,
+  const mid=k&&o.A1&&s.tg>60,pc=(!k||s.drain)&&(o.A1||s.drain);
+  return{weak:o.A1,mid0:mid||pc,mid,strong:k&&o.A2&&!s.vp.crys,stH0:m,stH:k&&m,stL:k&&m,drain:k&&m,utube:k&&(m||o.RP),spray:o.RP,cw1:x.R7,cw2:x.R7,cw3:x.R7,chwi:x.R6,chw:x.R6,chwo:x.R6,pa:(!k||s.drain)&&m,pb:!k&&m,pc,gas:s.flame,exh:s.flame,
     ...vf(),rp:o.RP,wp:o.A1,sp:o.A2,chp:x.m52CH,cwp:x.m52CO,ct:o.R4,burner:s.flame}}
 /* 추기 배관: 1 펌프 쪽으로, -1 거꾸로(공기 유입) */
 function vf(){const p=s.vp,v=p.v,pull=s.purge&&v[1],back=!s.purge&&v[1],col=chOn(s,'A1')&&p.tank<60&&!v[2]&&s.vp.nc>.3;
   return{vs:chOn(s,'A1'),vr:chOn(s,'A1'),vg:col,vb:v[3]&&pull?1:v[3]&&back?-1:col?1:0,v3p:v[3]&&pull?1:v[3]&&back?-1:0,v2p:v[2]&&pull?1:v[2]&&back?-1:0,v1p:pull?1:back?-1:0,vp:s.purge,tank:col}}
 const f1=v=>v.toFixed(1);
+const IDLE=new Set('cond ltg dhx sp rp ct cwp mid stH stL drain utube spray strong cw1 cw2 cw3'.split(' '));
 function paint(){
   const F=flows(),k=chCool(s),svg=$('cSvg');
   for(const g of svg.querySelectorAll('[data-e]')){const v=F[g.dataset.e];if(g.dataset.e in F){g.classList.toggle('on',!!v);g.classList.toggle('rev',v===-1)}const kk=KEQ[g.dataset.e];if(kk){g.classList.toggle('kl',!!s.kill[kk]);g.classList.toggle('frc',!!s.force[kk])}}
   const ly=(250+(1-s.lv)*250).toFixed(0);if(paint.ly!==ly){paint.ly=ly;$('htgL').setAttribute('d',`M907 ${ly}H1148V560Q1148 583 1125 583H930Q907 583 907 560Z`);$('dome').setAttribute('d',`M937 62H1118V151L1148 181V${ly}H907V181L937 151Z`)}
   const T={cwo:f1(s.cwo)+'℃',cwi:f1(s.cwi)+'℃',cho:s.f.sensor?'****':f1(s.cho)+'℃',chi:f1(s.chi)+'℃',te:f1(s.te)+'℃',tc:f1(s.tc)+'℃',tl:f1(s.tl)+'℃',tg:f1(s.tg)+'℃',pg:(s.pg?Math.round(s.pg):12)+' mmHg',ex:Math.round(s.ex)+'℃',conc:'농도 '+f1(s.conc)+'%',hz:s.out.A1?s.hz+' Hz':'',vac:Math.round(s.vac)+' mmHg',u:'버너밸브 '+Math.round(uVal(s)*100)+'%',ld:s.ahu||s.phase==='stop'?ldTxt():'꺼짐'};
   for(const i in T){const e=$('q_'+i);if(e.textContent!==T[i])e.textContent=T[i]}
-  $('dome').setAttribute('opacity',F.stH?.3:.08);$('tint').setAttribute('opacity',F.pa?.22:0);
+  $('dome').setAttribute('opacity',F.stH0?.3:.08);$('tint').setAttribute('opacity',F.pa?.22:0);
   for(const e of svg.querySelectorAll('.vap'))e.style.visibility=F.stL?'visible':'hidden';
   const op=!k||s.drain;for(const L of'ABC'){const o=L==='B'?!k:op;$('vv'+L).setAttribute('fill',o?'#2aa64f':'var(--paper)');$('vt'+L).textContent=L+(o?' 열림':' 닫힘')}
   const p=s.vp,pb=vpBody(s),pull=s.purge&&p.v[1],back=!s.purge&&p.v[1],Z=(id,a,b,n)=>{const e=$(id);e.setAttribute('fill',b||n>8?'#ff5a3c':'#35b6ff');e.setAttribute('opacity',a?.38:b?.34:n>8?Math.min(.3,n/120+.06).toFixed(2):0);e.classList.toggle('pz',!!(a||b))};
@@ -126,6 +130,8 @@ function paint(){
   /* 본체 계기의 정상 범위는 그때 온도의 포화압력에 맞춘다 (27쪽 허용진공압력) */
   const al=Math.round(satP(Math.max(1,s.th))+7);if(paint.al!==al){paint.al=al;const A=v=>(-120+240*Math.min(1,Math.sqrt(v/100)))*Math.PI/180,q=v=>`${(110+Math.sin(A(v))*51).toFixed(1)} ${(905-Math.cos(A(v))*51).toFixed(1)}`,arc=(a,b,c)=>b>a?`<path d="M${q(a)}A51 51 0 ${A(b)-A(a)>Math.PI?1:0} 1 ${q(b)}" stroke="${c}" stroke-width="8" fill="none"/>`:'';const m1=Math.min(99,al),m2=Math.min(100,Math.max(40,al));$('gz_b').innerHTML=arc(0,m1,'#2aa64f')+arc(m1,m2,'#e0a800')+arc(m2,100,'#d5352b')}
   $('q_line').textContent=pm(p.line);const[lv,m]=vpNow(s),w=m.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).length<=33)a+=(a?' ':'')+x;else b+=(b?' ':'')+x}if($('vm1').textContent!==a||$('vm2').textContent!==b){$('vm1').textContent=a;$('vm2').textContent=b}for(const i of['vm1','vm2'])$(i).style.fill=lv==='bad'?'var(--hot)':'';
+  /* 난방 때 쓰지 않는 기기는 흐리게 */
+  if(paint.k!==k){paint.k=k;for(const g of svg.querySelectorAll('[data-e]'))g.classList.toggle('idle',!k&&IDLE.has(g.dataset.e));$('nmC').textContent=k?'응축기':'응축기 (쉼)';$('nmL').textContent=k?'저온재생기':'저온재생기 (쉼)'}
   const hc=CH_FL[k?'chw':'hw'][1];for(const i of['chwi','chw','chwo'])$('p_'+i).querySelector('.fl').setAttribute('stroke',hc);
   $('nmO').textContent=k?'냉수 출구':'온수 출구';$('nmI').textContent=k?'냉수 입구':'온수 입구'}
 /* 층 고르기와 따라가기 */
@@ -135,9 +141,11 @@ function walk(){
   const W=CH_WALK[s.mode][P.lay],svg=$('cSvg');svg.classList.toggle('pick',!!W);
   if(!W){$('cWalk').innerHTML='<p>기기나 배관을 누르면 설명이 나옵니다. 위에서 냉매나 흡수액을 고르면 흐르는 순서를 따라가며 보여 줍니다.</p>';for(const g of svg.querySelectorAll('.hot'))g.classList.remove('hot');return}
   step=(step+W.length)%W.length;const[t,h,p]=W[step];
-  for(const g of svg.querySelectorAll('.lay')){const id=g.dataset.e,l=(g.dataset.l||'').split(' ');g.classList.toggle('hl',l.includes(P.lay)||W.some(w=>w[1].includes(id)));g.classList.toggle('hot',h.includes(id))}
+  for(const g of svg.querySelectorAll('.lay')){const id=g.dataset.e,l=(g.dataset.l||'').split(' ');g.classList.toggle('hl',l.includes(P.lay)||W.some(w=>hx(w[1],id)));g.classList.toggle('hot',hx(h,id))}
   $('cWalk').innerHTML=`<button type="button" data-w="-1" aria-label="이전">◀</button><p><b>${step+1}/${W.length}</b>${t} ${pg(p)}</p><button type="button" data-w="auto" aria-pressed="${!!auto}">${auto?'멈춤':'자동'}</button><button type="button" data-w="1" aria-label="다음">▶</button>`;
   const e=svg.querySelector('.hot'),b=$('cScroll');if(e&&b.scrollWidth>b.clientWidth+4){const r=e.getBoundingClientRect(),c=b.getBoundingClientRect();b.scrollBy({left:r.left+r.width/2-c.left-c.width/2,top:r.top+r.height/2-c.top-c.height/2,behavior:'smooth'})}}
+/* 갈라지기 전의 짧은 배관은 뒤따르는 배관과 함께 보인다 */
+const ALI={mid0:['mid','pc'],stH0:['stH','pa']},hx=(h,id)=>h.includes(id)||!!ALI[id]?.some(x=>h.includes(x));
 const stopAuto=()=>{clearInterval(auto);auto=null};
 function size(){const b=$('cScroll'),fit=Math.min(b.clientWidth/1240,b.clientHeight/1036),k=P.z||(innerWidth<900?Math.max(fit,.56):fit);$('cSvg').style.width=1240*k+'px';$('cSvg').style.height=1036*k+'px'}
 
@@ -148,9 +156,9 @@ function eqInfo(id){const e=CH_EQ[id];if(e)return sheet(e.n,`<p>${e.d}</p><ul>${
 
 /* ---------- 운전 탭 ---------- */
 const STG=[['chw','냉온수펌프 기동, 냉수 흐름 확인 (DI1)','30쪽 그림 3-2'],['cw','냉각수펌프 기동, 냉각수 흐름 확인 (DI2)','30쪽 그림 3-2'],['sol','희액펌프, 농액펌프 기동','시점은 매뉴얼에 없어 가정한 값'],['purge','버너 프리퍼지','87쪽. 30초는 가정한 값'],['ign','점화, 4초 안에 화염 확인 (DI7)','64쪽'],['run','운전. 냉수 온도에 맞춰 버너를 조절하고 냉매펌프가 돈다','28쪽. 처음 10분은 밸브 50%로 고정(48쪽 화면 값), 그 뒤 조금씩 조절'],['ahu','AHU, FCU를 켜서 부하를 준다','30쪽'],['low','정지를 누르면 저연소로 1분','29쪽'],['dil','버너 정지, 희석운전 5~20분','29쪽. 끝나는 온도 95℃는 가정한 값'],['end','냉각수펌프, 냉온수펌프 순서로 정지','29, 30쪽']];
-const PH={fan:['기동 중','go'],stop:['정지',''],chw:['기동 중','go'],cw:['기동 중','go'],sol:['기동 중','go'],purge:['기동 중','go'],ign:['점화 중','go'],run:['운전 중','rn'],low:['저연소','go'],dil:['정지 희석운전','go'],adil:['이상 희석운전','bad'],edil:['이상 정지 중','bad'],trip:['이상 정지','bad']};
+const PH={stop:['정지',''],chw:['기동 중','go'],cw:['기동 중','go'],sol:['기동 중','go'],purge:['기동 중','go'],ign:['점화 중','go'],run:['운전 중','rn'],low:['저연소','go'],dil:['정지 희석운전','go'],adil:['이상 희석운전','bad'],edil:['이상 정지 중','bad'],trip:['이상 정지','bad']};
 const mm=t=>{t=Math.floor(t);return`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
-function sigOut(){const o=s.out,x=chIn(s);return[...CH_A.v4?[['급배기팬',x.F52]]:[],['냉온수펌프',x.m52CH],['냉각수펌프',x.m52CO],[KN.A1,o.A1],[KN.A2,o.A2],['냉매펌프',o.RP],['버너 화염',s.flame],['냉각탑 팬',o.R4],['알람',o.R1]]}
+function sigOut(){const o=s.out,x=chIn(s);return[['냉온수펌프',x.m52CH],['냉각수펌프',x.m52CO],[KN.A1,o.A1],[KN.A2,o.A2],['냉매펌프',o.RP],['버너 화염',s.flame],['냉각탑 팬',o.R4],['알람',o.R1]]}
 function trace(){for(const[k,v]of sigOut()){const a=TR.get(k)||TR.set(k,[]).get(k);if(!a.length||a[a.length-1][1]!==!!v)a.push([s.t,!!v])}}
 function chart(){const W0=$('cPane').clientWidth-30,w=Math.max(220,W0/FZ),L=84,rh=25,t1=Math.max(600,s.t),t0=Math.max(0,t1-3600),X=t=>L+(t-t0)/(t1-t0)*(w-L-8),stp=(t1-t0)>1800?600:(t1-t0)>900?300:120;let o='',i=0;const nr=TR.size||8;
   for(let t=Math.ceil(t0/stp)*stp;t<=t1;t+=stp)o+=`<path d="M${X(t)} 4V${nr*rh+6}" stroke="var(--line)"/><text x="${X(t)}" y="${nr*rh+21}" text-anchor="middle" font-size="12" fill="var(--dim)">${t/60}분</text>`;
@@ -209,7 +217,7 @@ function tBld(){const m=bm(),k=m==='cool',w=P.B[m],r=blCalc(P.B,m);
   let o=sea()+`<div class="sg wide" role="group" aria-label="부하 정하는 방법"><button type="button" data-bv="${m}.by" data-v="bld" aria-pressed="${w.by==='bld'}">건물로 계산</button><button type="button" data-bv="${m}.by" data-v="pct" aria-pressed="${w.by==='pct'}">% 직접 정하기</button></div>`;
   if(w.by==='pct')return o+bSl(m+'.pct','한 대당 부하율','%',0,120,w.pct)+`<p class="nt">${SEA[m]}에서 명판 능력(${k?NP.rt+'RT':nfm(NP.heat)+'kcal/h'})에 대한 비율입니다.</p>`;
   if(r.kw<=0)o+=`<p class="nt">이 날씨에는 ${k?'냉방':'난방'} 부하가 없습니다.</p>`;else if(r.one>1)o+=`<div class="warn"><p>${w.n}대로는 모자랍니다. ${k?'냉수':'온수'} 온도가 설정까지 ${k?'내려가지':'올라가지'} 않습니다. ${r.need}대가 필요합니다.</p></div>`;
-  return o+subs('bld',[['a','공조기',()=>bSl(m+'.ahu','공조기 가동','%',0,100,w.ahu)+bSl(m+'.oa','외기 댐퍼','%',0,150,w.oa)+bSl(m+'.occ','사람 수','%',0,150,w.occ)+bSl(m+'.ti','실내 설정','℃',k?22:16,k?30:26,w.ti)+`<p class="nt">외기 댐퍼와 사람 수는 100%가 설계 기준입니다.</p>${CU.nOne?`<p class="nt">${CU.nOne}</p>`:'<h3>운전 대수</h3>'}`+(CU.nOne?'':bSg(m+'.n',[[1,'1대'],[2,'2대']],w.n)+'<p class="nt">2대면 부하를 똑같이 나누고, 계통도는 그중 한 대를 보여 줍니다. 1호기와 2호기 능력이 같다고 보았습니다.</p>')],
+  return o+subs('bld',[['a','공조기',()=>bSl(m+'.ahu','공조기 가동','%',0,100,w.ahu)+bSl(m+'.oa','외기 댐퍼','%',0,100,w.oa)+bSl(m+'.occ','사람 수','%',0,150,w.occ)+bSl(m+'.ti','실내 설정','℃',k?22:16,k?30:26,w.ti)+`<p class="nt">외기 댐퍼 100%는 설계 환기량을 다 들이는 것이고, 사람 수 100%는 설계 인원입니다.</p>${CU.nOne?`<p class="nt">${CU.nOne}</p>`:'<h3>운전 대수</h3>'}`+(CU.nOne?'':bSg(m+'.n',[[1,'1대'],[2,'2대']],w.n)+'<p class="nt">2대면 부하를 똑같이 나누고, 계통도는 그중 한 대를 보여 줍니다. 1호기와 2호기 능력이 같다고 보았습니다.</p>')],
   ['w',k?'여름 날씨':'겨울 날씨',()=>`<div class="br">${(k?BL_WX:BL_WH).map((x,i)=>`<button type="button" data-bw="${i}" class="${Object.keys(x[1]).every(j=>w[j]===x[1][j])?'p':''}">${x[0]}</button>`).join('')}</div>`+bSl(m+'.to','외기 온도','℃',k?15:-20,k?40:18,w.to)+bSl(m+'.rh','외기 습도','%',20,100,w.rh)+bSg(m+'.sky',Object.entries(BL_SKY).map(([a,b])=>[a,b[0]]),w.sky)+(k?`<p class="nt">습구온도 ${f1(r.wb)}℃. 냉각탑은 이 온도 근처까지만 물을 식힐 수 있어 냉각수 온도도 같이 바뀝니다.</p>`:'')],
   ['b','건물',()=>`<p class="nt">여름과 겨울이 함께 쓰는 값입니다.</p>`+bSg('use',Object.entries(BL_USE).map(([a,b])=>[a,b[0]]),P.B.use)+bNum('py','한 층 넓이','평',50)+bNum('fl','층수','층',1)+`<p class="nt">연면적 ${nfm(Math.round(P.B.py*P.B.fl))}평 (${nfm(Math.round(r.A))}㎡), 냉난방 하는 넓이 ${nfm(Math.round(r.Ac))}㎡, 사람 약 ${nfm(r.men)}명</p>`],
   ['d','내역',()=>{const mx=Math.max(1,...r.P.map(p=>Math.abs(p[1])));return`<p>${nfm(Math.round(r.kw))}kW, ${nfm(Math.round(r.kcal/1000))}천 kcal/h, 연면적 1㎡에 ${Math.round(r.wm)}W</p>`+r.P.map(p=>`<div class="bb"><span>${p[0]}</span><b>${p[1]<0?'−':''}${nfm(Math.abs(Math.round(p[1])))}kW</b><i style="width:${(Math.abs(p[1])/mx*100).toFixed(1)}%;${p[1]<0?'opacity:.4':''}"></i></div>`).join('')+'<p class="nt">단열, 창 면적(벽의 40%), 층고 4m, 조명·기기와 외기량은 일반적인 설계 어림값입니다. 실제 건물과 20~30% 차이가 날 수 있으니 기기 선정에는 쓰지 마세요.</p>'}]])}
@@ -234,7 +242,7 @@ function kilChart(){const z=s.k0,t0=z.t-300;if(s.hist.filter(r=>r[0]>=t0).length
 /* ---------- 제어회로 탭 ---------- */
 const RI={R1:['알람 릴레이','DO12 → 201번',['R1 a접점: 부저 회로 211번','R1 b접점: 버너 개도 신호 403A-403을 끊음','R1 a접점: 외부 단자 303-304로 이상 신호']],R2:['냉수펌프·운전 릴레이','DO7 → 202번',['R2 접점: 305-306으로 냉수펌프 기동','R2 접점: 301-302로 운전/정지 상태 신호','운전램프 GL2와 나란히 켜집니다']],R3:['냉각수펌프 릴레이','DO6 → 203번',['R3 접점: 307-308로 냉각수펌프 기동']],R4:['냉각탑 팬 릴레이','DO5 → 204번',['R4 접점: 309-310으로 냉각탑 팬 기동']],R5:['버너 운전 릴레이','DO1 → 208번',['R5 접점 221-222: 버너 배선박스로 운전 신호']],R6:['냉수흐름 릴레이','R2 → 52CH → 331 → FS1 → 212A',['R6 a접점: 161번으로 DI1에 냉수흐름 신호','펌프 접점과 유량스위치가 둘 다 붙어야 붙습니다','91쪽에는 299-300 전열관 누설 신호에도 R6으로 적혀 있어 현장 확인이 필요합니다']],R7:['냉각수흐름 릴레이','R2 → 52CO → 332 → FS2 → 213A',['R7 a접점: 162번으로 DI2에 냉각수흐름 신호']],R8:['원격운전 릴레이','R2 → 5Y1 → 330',['R8 a접점: 163번으로 DI3에 원격운전 신호']],R9:['경유버너 고/저 연소 릴레이','DO2 → 207번',['R9 접점 223-224: 경유버너 HIGH/LOW','91쪽에는 311-312 현지/원격 상태에도 R9로 적혀 있어 현장 확인이 필요합니다']],
 '88A1':['희액펌프 전자접촉기','DO8 → 200번',['코일과 나란히 서지킬러가 붙어 있습니다']],'88A2':['농액펌프 전자접촉기','DO4 → 205번',['과부하 51A2는 166번으로 DI6에 들어갑니다']],'88R':['냉매펌프 전자접촉기','DO3 → 206번',['과부하 51R1은 164번으로 DI4에 들어갑니다']],'88P':['추기펌프 전자접촉기','43P1 → 210 → 51V1 → 210A',['판넬 PURGE PUMP 스위치로 직접 켭니다','88P a접점: 추기펌프 운전램프 GL3(209번)']],
-GL1:['전원램프','215번',['제어전원 DC24V가 살아 있으면 켜집니다']],GL2:['운전램프','202번',['R2와 나란히 켜집니다']],GL3:['추기펌프 운전램프','88P → 209번',[]],RL4:['알람램프','201번',['R1과 나란히 켜집니다. 도면 글자가 흐려 이름은 RL4로 읽었습니다']],BZ:['알람 부저','R1 → 211 → 43P2 → 211A',['BUZZER STOP 스위치(43P2)로 소리만 끕니다. 알람은 그대로 남습니다']],
+GL1:['전원램프','215번',['제어전원 DC24V가 살아 있으면 켜집니다']],GL2:['운전램프','202번',['냉수펌프 릴레이 R2와 한 선에 물려 있습니다. 그래서 정지를 눌러도 희석운전이 끝나 냉수펌프가 멈출 때까지 켜져 있습니다']],GL3:['추기펌프 운전램프','88P → 209번',[]],RL4:['알람램프','201번',['R1과 나란히 켜집니다. 도면 글자가 흐려 이름은 RL4로 읽었습니다']],BZ:['알람 부저','R1 → 211 → 43P2 → 211A',['BUZZER STOP 스위치(43P2)로 소리만 끕니다. 알람은 그대로 남습니다']],
 '43P1':['추기펌프 스위치','판넬 PURGE PUMP STOP/START',['여기를 눌러 켜고 끌 수 있습니다']],'43P2':['부저 정지 스위치','판넬 BUZZER STOP',['눌러서 부저를 끄거나 켤 수 있습니다']],'51V1':['추기펌프 써멀릴레이','b접점',['과부하면 떨어져 88P를 끕니다']],'52CH':['냉수펌프 확인 접점','외부 단자 R2-331',['냉수펌프 전자접촉기의 보조접점입니다. 무전압 접점으로 꼭 연결해야 합니다(36, 91쪽)']],'52CO':['냉각수펌프 확인 접점','외부 단자 R2-332',['냉각수펌프 전자접촉기의 보조접점입니다. 꼭 연결해야 합니다(91쪽)']],'5Y1':['원격 운전 접점','외부 단자 R2-330',['눌러서 원격 신호를 넣어 볼 수 있습니다']],FS1:['냉수 유량스위치','331 → 212A',['물이 흐르면 붙습니다. 동파와 직접 관계되므로 임의로 조정하지 않습니다(60쪽)']],FS2:['냉각수 유량스위치','332 → 213A',['선택사양입니다(63쪽)']],
 '51R1':['냉매펌프 써멀릴레이','164번 → DI4',['도면에 b접점 기호로 그려져 있습니다']],'51A2':['농액펌프 써멀릴레이','166번 → DI6',['도면에 b접점 기호로 그려져 있습니다']],'LS2(H)':['고온재생기 액면릴레이 (고)','165번 → DI5',['전극봉으로 액면을 봅니다. 단자 10-1']],'LS1(L)':['고온재생기 액면릴레이 (저)','168번 → DI10',['전극봉으로 액면을 봅니다. 단자 10-11']],PS:['고온재생기 압력스위치','167번 → DI8',['압력이 0kg/㎠(게이지) 이상이면 동작합니다']],'1rc':['버너 착화 접점','버너 213-416 → 401번 → DI7',['화염이 확인되면 붙습니다']],'1rb':['버너 이상 접점','버너 134-COM → 402번 → DI9',['착화 실패, 가스압력, 송풍기 과열 같은 버너 쪽 이상을 한꺼번에 알립니다']],
 R10:['자동추기 운전 릴레이','DO10 → 230번',['옵션']],R11:['추기밸브 릴레이','DO11 → 231번',['옵션']],R12:['추기 자동 릴레이','235번',['R12 접점: 169번으로 DI11에 자동추기 신호']],R13:['추기 수동 릴레이','236번',['R13 a접점 2개: 추기펌프(232)와 전동밸브(238)를 함께 켭니다']],R14:['추기 정지 릴레이','237번',['R14 b접점 2개가 추기펌프와 전동밸브를 끊습니다']],R15:['전동밸브 릴레이','239번',['a접점: 솔레노이드(240)와 전동밸브 열림','b접점: 전동밸브 닫힘']],SOL:['추기펌프 솔레노이드밸브','240번',[]],SEL:['추기 선택스위치','AUTO / MANUAL / OFF',['아래 버튼으로 바꿔 보세요']]};
@@ -322,7 +330,7 @@ function vacChart(){const T=s.vp.tr;if(T.length<4)return'';const w=Math.max(220,
 /* ---------- 입출력, 기준값 탭 ---------- */
 function live(k){const x=chIn(s),o=s.out;if(!k)return'';if(k==='on')return['켜짐','on'];if(k[1]===':'){const v=k.slice(2);if(k[0]==='f'){const id=v,b=id==='htgP'?s.pg>=CH_A.pg||!!s.f.htgP:id==='burn'?(s.f.burn||s.f.gas||s.f.blow||s.alarm==='ign'):s.f[id];return b?['이상','bad']:['정상','']}
     return[{chi:f1(s.chi)+'℃',cho:s.f.sensor?'****':f1(s.cho)+'℃',cwi:f1(s.cwi)+'℃',cwo:f1(s.cwo)+'℃',te:f1(s.te)+'℃',tc:f1(s.tc)+'℃',tl:f1(s.tl)+'℃',tg:f1(s.tg)+'℃',ex:Math.round(s.ex)+'℃',vac:Math.round(s.vac)+'mmHg',u:Math.round(uVal(s)*100)+'%',fan:f1(s.fanv)+'V',chi:f1(s.chi)+'℃',line:(s.vp.line>=100?Math.round(s.vp.line):f1(s.vp.line))+'mmHg',hz:s.hz+'Hz'}[v],'']}
-  const v={R6:x.R6,R7:x.R7,R8:x.R8,m52CH:x.m52CH,m52CO:x.m52CO,flame:s.flame,LSH:s.lv>1.3,burn:o.burn,P:s.purge,BZ:o.R1&&s.buz,x69:x.FS1,F52:x.F52,m4X1:!(s.pg>=CH_A.pg)&&!s.f.htgP,LVok:!s.f.level&&s.lv>=.5,A1m:chOn(s,'A1'),A2m:chOn(s,'A2'),RPm:chOn(s,'RP'),V51:s.vp.dead,RUN:!['stop','trip'].includes(s.phase),COOL:chCool(s),A1h:o.A1&&!chCool(s)}[k]??o[k];return v?['켜짐','on']:['꺼짐','']}
+  const v={R6:x.R6,R7:x.R7,R8:x.R8,m52CH:x.m52CH,m52CO:x.m52CO,flame:s.flame,LSH:s.lv>1.3,burn:o.burn,P:s.purge,BZ:o.R1&&s.buz,x69:x.FS1,m4X1:!(s.pg>=CH_A.pg)&&!s.f.htgP,LVok:!s.f.level&&s.lv>=.5,A1m:chOn(s,'A1'),A2m:chOn(s,'A2'),RPm:chOn(s,'RP'),V51:s.vp.dead,RUN:chRun(s),COOL:chCool(s),A1h:o.A1&&!chCool(s)}[k]??o[k];return v?['켜짐','on']:['꺼짐','']}
 function tIO(){const Q=q.trim().toLowerCase();let o=`<input class="fld" id="cQ" type="search" placeholder="선번호, 단자, 이름으로 찾기 (예: ${CU.ioEx||'202, DI8, 농액'})" value="${esc(q)}" aria-label="입출력 찾기">`,n=0;
   const tb=([g,p,L],h)=>{const R=L.filter(r=>!Q||r.slice(0,5).join(' ').toLowerCase().includes(Q));if(!R.length)return'';n+=R.length;return`${h?`<h3>${g}</h3>`:''}<table class="iot"><tr><th>단자</th><th>신호</th><th>선번호</th><th>지금</th></tr>${R.map(r=>{const v=live(r[5]);return`<tr><td>${r[0]}</td><td>${r[1]}<small>${[r[3],r[4]].filter(Boolean).join(', ')}</small></td><td>${r[2]}</td><td>${v?`<em class="${v[1]}">${v[0]}</em>`:'<span class="nt">옵션</span>'}</td></tr>`}).join('')}</table><p class="nt">${pg(p)}</p>`};
   if(Q){o+=CH_IO.map(x=>tb(x,1)).join('');return o+(n?'':'<p class="nt">찾는 항목이 없어요.</p>')}
@@ -334,10 +342,13 @@ function tRef(){return subs('ref',[['np','명판',()=>CU.NPL?`${CU.NPL.map(r=>`<
   ['m','화면 메뉴',()=>CH_HMI.map(r=>`<div class="rf"><span><b>${r[0]}</b><br>${r[2]}</span>${pg(r[1])}</div>`).join('')]])}
 
 /* ---------- 그리기 ---------- */
-const TAB=[['op','운전',tOp],['cir','제어회로',tCir],['bld','건물 부하',tBld],['kil','펌프 조작',tKil],['flt','이상·경보',tFlt],['vac','추기·진공',tVac],['proc','작업 순서',tProc],['io','입출력',tIO],['ref','기준값',tRef]];
+/* 조작판넬 (panel.js) */
+const PX=()=>({k:CU.id,s,P,prn,pg,phase:()=>PH[s.phase][0]+(s.alarm?' - '+CH_FAULT.find(f=>f.id===s.alarm).n:''),get:k=>k.startsWith('vs.')?s.vs[k.slice(3)]:s[k],set:(k,v)=>{if(k.startsWith('vs.')){P.vs[s.mode][k.slice(3)]=v;setVs();if(k==='vs.man')s.hold=true}else s[k]=P[k]=v}});
+const tPan=()=>Panel.html(PX());
+const TAB=[['op','운전',tOp],['pan','조작판넬',tPan],['cir','제어회로',tCir],['bld','건물 부하',tBld],['kil','펌프 조작',tKil],['flt','이상·경보',tFlt],['vac','추기·진공',tVac],['proc','작업 순서',tProc],['io','입출력',tIO],['ref','기준값',tRef]];
 function bar(){const[t,c]=PH[s.phase],A=s.alarm&&CH_FAULT.find(f=>f.id===s.alarm).n;$('cSt').className=c;$('cSt').innerHTML=`<i></i>${t}`;
   $('cMsg').innerHTML=s.frozen?'<b>동파 발생</b>':A?`<b>${A}</b> ${s.msg}`:s.msg?`<b>${s.msg}</b>`:s.phase==='stop'?'운전을 누르면 순서대로 기동합니다.':s.phase==='dil'?`${mm(s.pt)} 경과. ${CH_A.v4?'희석운전은 5~15분 걸립니다.':'냉온수펌프가 멈추면 끝납니다.'}`:s.phase==='run'?`${chCool(s)?'냉수':'온수'} 출구 ${f1(s.cho)}℃`:'';
-  $('cGo').disabled=s.phase!=='stop'||!!s.alarm;$('cNo').disabled=!['fan','chw','cw','sol','purge','ign','run'].includes(s.phase);$('cRe').disabled=!s.alarm;
+  $('cGo').disabled=s.phase!=='stop'||!!s.alarm;$('cNo').disabled=!['chw','cw','sol','purge','ign','run'].includes(s.phase);$('cRe').disabled=!s.alarm;
   for(const b of $('cBar').querySelectorAll('[data-m]'))b.setAttribute('aria-pressed',b.dataset.m===s.mode);for(const b of $('cBar').querySelectorAll('[data-x]'))b.setAttribute('aria-pressed',+b.dataset.x===P.spd)}
 function pane(force){const now=performance.now();if(!force&&(down||now-paneT<300||document.activeElement?.dataset?.bn))return;paneT=now;const T=TAB.find(t=>t[0]===P.tab)||TAB[0],h=T[2](),box=$('cPane');if(h===paneKey)return;
   const same=box.dataset.cur===P.tab+proc+(P.sub[P.tab]||'')+bmSel,y=box.scrollTop,xs=[...box.querySelectorAll('.lad')].map(e=>e.scrollLeft),fo=document.activeElement?.id==='cQ'?document.activeElement.selectionStart:null;const ae=document.activeElement?.dataset,fs=ae?.s?`[data-s="${ae.s}"]`:ae?.bs?`[data-bs="${ae.bs}"]`:'';box.innerHTML=h;paneKey=h;if(fs)box.querySelector(fs)?.focus();box.dataset.cur=P.tab+proc+(P.sub[P.tab]||'')+bmSel;box.scrollTop=same?y:0;if(same)box.querySelectorAll('.lad').forEach((e,i)=>e.scrollLeft=xs[i]||0);if(fo!=null){const e=$('cQ');e?.focus();e?.setSelectionRange(fo,fo)}
@@ -353,7 +364,7 @@ function setK(k,v){const now=s.kill[k]?'off':s.force[k]?'on':'auto';if(v===now)r
   if(v==='off'){if(s.phase!=='run')return toast('운전 중에만 끌 수 있어요. 정상 운전 상태로 바로 가기를 누르세요.');chKill(s,k)}else if(v==='on')chForce(s,k);else if(now==='off')chKill(s,k);else chForce(s,k);
   paint();bar();if(P.tab!=='kil'&&v!=='auto')goTab('kil','ctl');else pane(true)}
 function init(){
-  const first=!init.done;init.done=true;built=CU.id;paint.ly=paint.al=null;paneKey='';$('chill').setAttribute('aria-label',CU.full);$('chill').innerHTML=`<div id="cBar"><b id="cUnit" data-tip="${CU.sub}">${CU.name}</b><div class="sg" role="group" aria-label="냉난방"><button type="button" data-m="cool" data-tip="냉방 운전입니다. 전환밸브 A, B, C가 모두 닫힙니다.">냉방</button><button type="button" data-m="heat" data-tip="난방 운전입니다. 전환밸브 A, B, C가 모두 열립니다.">난방</button></div><span id="cSt"></span><span id="cMsg" role="status" aria-live="polite"></span><button type="button" class="run" id="cGo" data-tip="터치스크린의 운전 버튼과 같습니다. 펌프부터 버너까지 순서대로 켜집니다.">운전</button><button type="button" class="stp" id="cNo" data-tip="저연소 1분, 희석운전을 거쳐 멈춥니다.">정지</button><button type="button" id="cRe" data-tip="희석운전이 끝나고 원인이 없어진 뒤에만 알람이 풀립니다.">리셋</button><div class="sg" role="group" aria-label="시간 빠르기"><button type="button" data-x="1" data-tip="실제 시간과 같은 빠르기입니다.">1배</button><button type="button" data-x="10" data-tip="10배 빠르게 봅니다.">10배</button><button type="button" data-x="60" data-tip="1초에 1분씩 지나갑니다.">60배</button></div></div>
+  const first=!init.done;init.done=true;built=CU.id;paint.ly=paint.al=paint.k=null;paneKey='';$('chill').setAttribute('aria-label',CU.full);$('chill').innerHTML=`<div id="cBar"><b id="cUnit" data-tip="${CU.sub}">${CU.name}</b><div class="sg" role="group" aria-label="냉난방"><button type="button" data-m="cool" data-tip="냉방 운전입니다. 전환밸브 A, B, C가 모두 닫힙니다.">냉방</button><button type="button" data-m="heat" data-tip="난방 운전입니다. 전환밸브 A, B, C가 모두 열립니다.">난방</button></div><span id="cSt"></span><span id="cMsg" role="status" aria-live="polite"></span><button type="button" class="run" id="cGo" data-tip="터치스크린의 운전 버튼과 같습니다. 펌프부터 버너까지 순서대로 켜집니다.">운전</button><button type="button" class="stp" id="cNo" data-tip="저연소 1분, 희석운전을 거쳐 멈춥니다.">정지</button><button type="button" id="cRe" data-tip="희석운전이 끝나고 원인이 없어진 뒤에만 알람이 풀립니다.">리셋</button><div class="sg" role="group" aria-label="시간 빠르기"><button type="button" data-x="1" data-tip="실제 시간과 같은 빠르기입니다.">1배</button><button type="button" data-x="10" data-tip="10배 빠르게 봅니다.">10배</button><button type="button" data-x="60" data-tip="1초에 1분씩 지나갑니다.">60배</button></div></div>
   <div id="cMain"><div class="cRow"><div class="chips" id="cLay" role="group" aria-label="흐름 고르기"></div><div id="cz"><button type="button" data-z="1.25" aria-label="확대">+</button><button type="button" data-z="0.8" aria-label="축소">−</button><button type="button" data-z="0">맞춤</button></div><button type="button" id="cBig">크게 보기</button></div><div id="cScroll">${build()}</div><div id="cWalk"></div></div>
   <section id="cPanel"><div id="cTabs" role="tablist">${TAB.map(t=>`<button type="button" role="tab" data-b="${t[0]}">${t[1]}</button>`).join('')}</div><div id="cPane"></div></section><aside id="cSheet" aria-label="기기 설명" hidden></aside>`;
   $('cBar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m&&b.dataset.m!==P.mode){if(s.phase!=='stop')return toast('완전히 멈춘 뒤 전환하세요.');P.mode=b.dataset.m;bmSel='';reset();step=0;walk();save()}if(b.dataset.x)P.spd=+b.dataset.x;if(b.id==='cGo')toast(chStart(s));if(b.id==='cNo')toast(chStop(s));if(b.id==='cRe')toast(chReset(s));save();bar();pane(true)};
@@ -377,6 +388,7 @@ function init(){
   box.addEventListener('input',e=>{const t=e.target;if(t.dataset.bs){setB(t.dataset.bs,+t.value);t.nextElementSibling.textContent=t.value+t.nextElementSibling.textContent.replace(/^-?[\d.]+/,'');const n=box.querySelector('.sea'),d=document.createElement('div');d.innerHTML=sea();if(n)n.replaceWith(d.firstChild);paint();return}if(t.id==='cQ'){q=t.value;pane(true);return}const k=t.dataset.s;if(!k)return;if(k.startsWith('vs.')){P.vs[s.mode][k.slice(3)]=+t.value;setVs()}else{s[k]=+t.value;P[k]=s[k]}const u=t.nextElementSibling;u.textContent=t.value+u.dataset.u;save()});
   box.onclick=e=>{const t=e.target,g=a=>t.closest(`[data-${a}]`)?.dataset[a];let v;
     if((v=g('pg'))!=null)return window.desk?.page(+v);
+    if((v=g('pn'))!=null){Panel.act(PX(),v);paint();bar();save();return pane(true)}
     if((v=g('sb'))!=null){P.sub[v]=t.closest('[data-sb]').dataset.v;save();return pane(true)}
     if((v=g('tb'))!=null)return goTab(v,g('sub'));
     if((v=g('k3'))!=null)return setK(v,t.closest('[data-k3]').dataset.v);

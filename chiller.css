@@ -106,3 +106,10 @@
 #cSvg .fx{display:none}#cSvg .fx rect{fill:var(--go)}#cSvg .fx text{font-size:13px;fill:var(--on)}#cSvg .frc .fx{display:block}#cSvg .frc>circle{stroke:var(--go)}
 
 #upBar{position:fixed;z-index:20;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 16px;box-shadow:0 6px 24px rgb(0 0 0/.35);font-size:calc(15px*var(--fz,1));max-width:calc(100vw - 24px)}#upBar button{background:var(--soft);padding:0 14px;min-height:40px}#upBar .p{background:var(--go);color:var(--on);font-weight:700}
+
+/* 터보냉동기 */
+#cSvg .pw{fill:none;stroke:var(--dim);stroke-width:4;stroke-linejoin:round}#cSvg .pw.lv{stroke:#e05a2b;stroke-width:6}
+#cSvg .hb{paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round}
+#cSvg .on .vib2{animation:vb .12s linear infinite alternate}#cSvg.surg #p_dis .mvg,#cSvg.surg #p_suc .mvg{animation-direction:reverse;stroke:#ffd9d2}#cSvg.surg [data-e=c1],#cSvg.surg [data-e=c2]{animation:vb .08s linear infinite alternate}
+.pg a,#cPane a{color:var(--neu)}
+@media(max-width:699px){#view{display:grid;grid-template-columns:1fr 1fr}}

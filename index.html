@@ -48,7 +48,7 @@ h1{font-size:calc(17px*var(--fz,1));font-weight:700;margin:0 8px 0 0;white-space
 <header>
   <h1>시퀀스 배선 시험판</h1>
   <div id="menu" role="menubar"></div>
-  <nav id="view" aria-label="화면"><button id="vSeq" type="button" aria-pressed="true" data-tip="차단기, 릴레이, 모터를 배선하고 돌려 보는 화면입니다.">시퀀스 배선</button><button id="vCh" type="button" aria-pressed="false" data-tip="1,2호기(현대공조) 매뉴얼로 만든 흡수식 냉온수기 화면입니다. 계통도, 운전 순서, 제어회로, 이상 조치, 작업 순서가 있습니다.">흡수식 1,2호기</button><button id="vCh4" type="button" aria-pressed="false" data-tip="4호기(LG전자) 매뉴얼과 제어 도면으로 만든 화면입니다. 1,2호기와 값과 설정을 따로 저장합니다.">흡수식 4호기</button></nav>
+  <nav id="view" aria-label="화면"><button id="vSeq" type="button" aria-pressed="true" data-tip="차단기, 릴레이, 모터를 배선하고 돌려 보는 화면입니다.">시퀀스 배선</button><button id="vCh" type="button" aria-pressed="false" data-tip="1,2호기(현대공조) 매뉴얼로 만든 흡수식 냉온수기 화면입니다. 계통도, 운전 순서, 제어회로, 이상 조치, 작업 순서가 있습니다.">흡수식 1,2호기</button><button id="vCh4" type="button" aria-pressed="false" data-tip="4호기(LG전자) 매뉴얼과 제어 도면으로 만든 화면입니다. 1,2호기와 값과 설정을 따로 저장합니다.">흡수식 4호기</button><button id="vTb" type="button" aria-pressed="false" data-tip="LG전자 2단 압축 터보냉동기(RCWFH) 화면입니다. 기동·정지 시퀀스, 6600V 기동반, 이상 조치, 한글 안내서가 있습니다.">터보냉동기</button></nav>
   <button id="cfg" type="button" aria-label="글자 크기와 화면 설정" data-tip="전체 글자 크기, 화면 색, 부품 모습을 바꿉니다."><span style="font-size:14px">가</span><span style="font-size:20px">가</span></button>
   <button id="lesson" type="button" data-tip="연습 회로 27개와 자유 작업대를 고릅니다."><span></span></button>
   <div class="seg" id="mode" role="group" aria-label="연습 방식"><button id="mGuide" type="button" data-tip="다음에 이을 두 단자를 주황색으로 알려 줍니다.">연습</button><button id="mTest" type="button" data-tip="안내 없이 도면만 보고 배선합니다. 오답, 힌트, 걸린 시간으로 점수가 나옵니다.">훈련</button></div>
@@ -110,7 +110,7 @@ h1{font-size:calc(17px*var(--fz,1));font-weight:700;margin:0 8px 0 0;white-space
 <aside id="list"><div id="lTabs" role="tablist"><button type="button" role="tab" data-g="les">연습 회로</button><button type="button" role="tab" data-g="part">부품</button></div><div id="lBody"></div></aside>
 <div id="split" class="keep" role="separator" aria-orientation="vertical" aria-label="화면 폭 조절" title="끌어서 폭 조절"></div>
 <footer id="stat"><span id="stMsg"></span><span id="stN"></span><span id="stZ"></span></footer>
-<section id="chill" aria-label="흡수식 냉온수기" hidden></section>
+<section id="chill" aria-label="냉동기" hidden></section>
 </div>
 
 <style>
@@ -187,6 +187,10 @@ textarea{width:100%;height:84px;background:var(--soft);padding:10px;font-size:ca
 <script src="chiller4-data.js"></script>
 <script src="chiller-units.js"></script>
 <script src="chiller.js"></script>
+<script src="turbo-sim.js"></script>
+<script src="turbo-data.js"></script>
+<script src="turbo-guide.js"></script>
+<script src="turbo.js"></script>
 <script src="parts.js"></script>
 <script src="real.js"></script>
 <script src="parts2.js"></script>

@@ -34,7 +34,7 @@ chwo:['chw','M262 590H170','chw',[[214,590,180]]],
 cwi:['cw','M1184 566V690H1050','cw',[[1184,620,90]]],
 cw:['cw','M1050 690H780a50 50 0 0 1 0 -100H1050','cw',[[900,690,180],[900,590,0]]],
 cwo:['cw','M1050 590H1118V424H1184V444','cw',[[1118,510,-90]]]};
-const pump=(id,x,y,a,n,l,fl,tx,ty)=>`<g class="lay eq" data-e="${id}" data-l="${l}"><circle class="hlb" cx="${x}" cy="${y}" r="25"/><circle cx="${x}" cy="${y}" r="19" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><g class="rot"><circle cx="${x}" cy="${y}" r="13" fill="none"/><path d="M${x+11} ${y}L${x-7} ${y-10}V${y+10}Z" fill="${TB_FL[fl][1]}" transform="rotate(${a} ${x} ${y})"/></g><text class="s" x="${tx}" y="${ty}">${n}</text></g>`;
+const pump=(id,x,y,a,n,l,fl,tx,ty)=>`<g class="lay eq" data-e="${id}" data-l="${l}"><circle class="hlb" cx="${x}" cy="${y}" r="25"/><circle cx="${x}" cy="${y}" r="19" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><g class="rot"><circle cx="${x}" cy="${y}" r="13" fill="none"/><path d="M${x+11} ${y}L${x-7} ${y-10}V${y+10}Z" fill="${TB_FL[fl][1]}" transform="rotate(${a} ${x} ${y})"/></g><path class="kx" d="M${x-15} ${y-15}L${x+15} ${y+15}M${x+15} ${y-15}L${x-15} ${y+15}"/><g class="fx"><rect x="${x-21}" y="${y-38}" width="42" height="18" rx="9"/><text x="${x}" y="${y-24}">투입</text></g><text class="s" x="${tx}" y="${ty}">${n}</text></g>`;
 const eq=(id,l,b,t='')=>`<g class="lay eq" data-e="${id}" data-l="${l}">${b}${t}</g>`;
 const box=(x,y,w,h,r,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill||'var(--paper)'}" stroke="var(--ink)" stroke-width="3"/>`,hl=(x,y,w,h,r)=>`<rect class="hlb" x="${x-7}" y="${y-7}" width="${w+14}" height="${h+14}" rx="${r+6}"/>`;
 /* 임펠러 한 단: 달팽이 모양 케이싱(볼류트) 안에서 날개바퀴가 돈다 */
@@ -77,7 +77,7 @@ function build(){let o=`<svg id="cSvg" viewBox="0 0 1240 1036" role="img" aria-l
   /* 물 */
   o+=eq('load','chw',hl(24,566,146,150,8)+box(24,566,146,150,8),'<text x="97" y="632">AHU · FCU</text><text class="s" x="97" y="658">건물 부하</text><text id="q_ld" class="v" x="97" y="686" style="font-size:17px"></text>');
   o+=pump('chp',214,690,0,'냉수펌프','chw','chw',214,734)+pump('cwp',1122,690,180,'냉각수펌프','cw','cw',1130,734);
-  o+=eq('ct','cw','<rect class="hlb" x="1130" y="436" width="108" height="138" rx="8"/><path d="M1146 450H1222L1230 564H1138Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/><path d="M1140 542H1228L1229.500 562.500H1138.500Z" fill="#2fb0e4"/><path d="M1152 496H1216M1151 508H1217M1150 520H1218" stroke="var(--dim)" stroke-width="3" stroke-dasharray="8 6"/><g class="rot"><circle cx="1184" cy="472" r="24" fill="none"/><path d="M1162 472H1206M1184 464V480" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/></g>','<text class="s b" x="1190" y="410">냉각탑</text>');
+  o+=eq('ct','cw','<rect class="hlb" x="1130" y="436" width="108" height="138" rx="8"/><path d="M1146 450H1222L1230 564H1138Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/><path d="M1140 542H1228L1229.500 562.500H1138.500Z" fill="#2fb0e4"/><path d="M1152 496H1216M1151 508H1217M1150 520H1218" stroke="var(--dim)" stroke-width="3" stroke-dasharray="8 6"/><g class="rot"><circle cx="1184" cy="472" r="24" fill="none"/><path d="M1162 472H1206M1184 464V480" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/></g><path class="kx" d="M1168 456L1200 488M1200 456L1168 488"/><g class="fx"><rect x="1163" y="517" width="42" height="18" rx="9"/><text x="1184" y="531">투입</text></g>','<text class="s b" x="1190" y="410">냉각탑</text>');
   o+=eq('rv','ref','<path d="M960 560V540M960 540L950 526H970Z" stroke="var(--ink)" stroke-width="3" fill="var(--paper)"/><path d="M300 560V540M300 540L290 526H310Z" stroke="var(--ink)" stroke-width="3" fill="var(--paper)"/>','<text class="s" x="978" y="534" style="font-size:13px;text-anchor:start">안전밸브</text><text class="s" x="316" y="534" style="font-size:13px;text-anchor:start">안전밸브</text>');
   /* 계기와 개도 */
   o+=DG.map(dial).join('');
@@ -87,9 +87,9 @@ function build(){let o=`<svg id="cSvg" viewBox="0 0 1240 1036" role="img" aria-l
   o+='<g pointer-events="none"><text x="470" y="644" class="hb">증발기</text><text x="850" y="644" class="hb">응축기</text>'+v('te',360,646,'v hb')+v('tc',960,646,'v hb')+t(214,540,'냉수 출구')+v('cho',214,564)+t(214,756,'냉수 입구')+v('chi',214,780)+t(1130,756,'냉각수 입구')+v('cwi',1130,780)+v('td',770,364,'s')+v('to',747,270,'s')+v('tb',749,108,'s')+v('tw',896,222,'s')+v('cwo',1160,372)+t(1160,350,'냉각수 출구')+'</g></svg>';
   return o}
 /* 지금 흐르는 곳 */
-function flows(){const c=tbComp(s),r=c&&s.phase!=='cr',o=s.out,h=s.flowCh>0,w=s.flowCw>0,cool=c&&s.pc-s.pe>.5;return{suc:c,ecog:r,dis:c,liq1:r,liq2:r,hg:o.HGV,mc:cool,oc:cool&&o.OP,mr:cool,or:cool&&o.OP,o1:o.OP,o2:o.OP,od:o.OP,chwi:h,chw:h,chwo:h,cwi:w,cw:w,cwo:w,op:o.OP&&!s.f.opol,chp:s.ilC>0,cwp:s.ilW>0,ct:o.FAN,c1:c,c2:c,gear:c,motor:c,evap:c,cond:c,cab:c}}
+function flows(){const c=tbComp(s),r=c&&s.phase!=='cr',o=s.out,h=s.flowCh>0,w=s.flowCw>0,cool=c&&s.pc-s.pe>.5,P1=tbRun(s,'op')&&!s.f.opol;return{suc:c,ecog:r,dis:c,liq1:r,liq2:r,hg:o.HGV,mc:cool,oc:cool&&P1,mr:cool,or:cool&&P1,o1:P1,o2:P1,od:P1,chwi:h,chw:h,chwo:h,cwi:w,cw:w,cwo:w,op:P1,chp:s.ilC>0,cwp:s.ilW>0,ct:tbRun(s,'ct')&&!s.f.tower,c1:c,c2:c,gear:c,motor:c,evap:c,cond:c,cab:c}}
 const ldRT=()=>`${Math.round(s.load*(s.f.chwLow?.02:1)*TB_NP.rt)}RT ${Math.round(s.load*(s.f.chwLow?2:100))}%`;
-function paint(){const F=flows(),svg=$('cSvg'),o=s.out,c=tbComp(s);for(const g of svg.querySelectorAll('[data-e]'))if(g.dataset.e in F)g.classList.toggle('on',!!F[g.dataset.e]);
+function paint(){const F=flows(),svg=$('cSvg'),o=s.out,c=tbComp(s);for(const g of svg.querySelectorAll('[data-e]')){const e=g.dataset.e;if(e in F)g.classList.toggle('on',!!F[e]);if(e in TB_KO){g.classList.toggle('kl',!!s.kill[e]);g.classList.toggle('frc',!!s.force[e])}}
   const T={cho:f1(s.cho)+'℃',chi:f1(s.chi)+'℃',cwi:f1(s.cwi)+'℃',cwo:f1(s.cwo)+'℃',te:f1(s.te)+'℃',tc:f1(s.tc)+'℃',td:'토출 '+f1(s.td)+'℃',to:f1(s.to)+'℃',tb:f1(s.tb)+'℃',tw:'권선 '+f1(s.tw)+'℃',u:Math.round(s.u)+'%',hg:!s.hgOn?'사용 안 함':o.HGV?'열림':'닫힘',ld:ldRT()};
   for(const i in T){const e=$('q_'+i);if(e.textContent!==T[i])e.textContent=T[i]}
   for(const[id,,,,m]of DG){const v=id==='ip'?s.I:s[id];$('nd_'+id).style.transform=`rotate(${ANG(v,m).toFixed(1)}deg)`;const t=id==='ip'?f1(v):f2(v),e=$('gv_'+id);if(e.textContent!==t)e.textContent=t}
@@ -111,11 +111,11 @@ const stopAuto=()=>{clearInterval(auto);auto=null};
 let zm=0;function size(){const b=$('cScroll'),fit=Math.min(b.clientWidth/1240,b.clientHeight/1036),k=zm||(innerWidth<900?Math.max(fit,.56):fit);$('cSvg').style.width=1240*k+'px';$('cSvg').style.height=1036*k+'px'}
 function sheet(t,h){$('cSheet').innerHTML=`<button type="button" class="x" aria-label="닫기">×</button><h2>${t}</h2>${h}`;$('cSheet').hidden=false;$('cSheet').scrollTop=0}
 function eqInfo(id){const e=TB_EQ[id];if(!e)return TB_PP[id]&&sheet('배관',`<p>${TB_PP[id]}</p>`);
-  const now={evap:[['증발압력',f2(s.pe)+'kg/㎠'],['증발온도',f1(s.te)+'℃'],['냉수 출구와의 차이',f1(s.cho-s.te)+'℃']],cond:[['응축압력',f2(s.pc)+'kg/㎠'],['응축온도',f1(s.tc)+'℃'],['냉각수 출구와의 차이',f1(s.tc-s.cwo)+'℃']],motor:[['전류',f1(s.I)+'A'],['권선 온도',f1(s.tw)+'℃'],['소비전력',Math.round(s.kw)+'kW']],tank:[['오일 온도',f1(s.to)+'℃'],['히터',s.out.HT?'켜짐':'꺼짐']],op:[['유차압',f2(s.dp)+'kg/㎠'],['상태',s.out.OP?'운전':'정지']],igv:[['개도',Math.round(s.u)+'%'],['닫힘 스위치',s.inn.VCS?'붙음':'떨어짐']],gear:[['베어링 온도',f1(s.tb)+'℃']],eco:[['중간 압력 (계산)',f2(s.pi)+'kg/㎠']],hgv:[['개도',Math.round(s.hg)+'%']],panel:[['MC1',s.out.M1?'붙음':'떨어짐'],['MC2',s.out.M2?'붙음':'떨어짐']]}[id]||[];
-  sheet(e.n,`<p>${e.d}</p>${now.length?`<div class="vg">${now.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div>`:''}${e.l.length?`<ul>${e.l.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${pg(e.p)}`)}
+  const now={evap:[['증발압력',f2(s.pe)+'kg/㎠'],['증발온도',f1(s.te)+'℃'],['냉수 출구와의 차이',f1(s.cho-s.te)+'℃']],cond:[['응축압력',f2(s.pc)+'kg/㎠'],['응축온도',f1(s.tc)+'℃'],['냉각수 출구와의 차이',f1(s.tc-s.cwo)+'℃']],motor:[['전류',f1(s.I)+'A'],['권선 온도',f1(s.tw)+'℃'],['소비전력',Math.round(s.kw)+'kW']],tank:[['오일 온도',f1(s.to)+'℃'],['히터',s.out.HT?'켜짐':'꺼짐']],op:[['유차압',f2(s.dp)+'kg/㎠'],['상태',tbRun(s,'op')?'운전':'정지']],igv:[['개도',Math.round(s.u)+'%'],['닫힘 스위치',s.inn.VCS?'붙음':'떨어짐']],gear:[['베어링 온도',f1(s.tb)+'℃']],eco:[['중간 압력 (계산)',f2(s.pi)+'kg/㎠']],hgv:[['개도',Math.round(s.hg)+'%']],panel:[['MC1',s.out.M1?'붙음':'떨어짐'],['MC2',s.out.M2?'붙음':'떨어짐']]}[id]||[];
+  sheet(e.n,`<p>${e.d}</p>${now.length?`<div class="vg">${now.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div>`:''}${e.l.length?`<ul>${e.l.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${pg(e.p)}${id in TB_KO?`<div class="br">${s.kill[id]||s.force[id]?`<button type="button" class="p" data-k3="${id}" data-v="auto">자동으로 되돌리기</button>`:`<button type="button" class="r" data-k3="${id}" data-v="off">강제 정지</button><button type="button" class="o" data-k3="${id}" data-v="on">강제 투입</button>`}<button type="button" data-tb="kil">펌프 조작 탭</button></div>`:''}`)}
 
 /* ---------- 신호 기록 ---------- */
-const SIG=()=>[['냉수펌프',s.out.CHP],['냉수 유량',s.inn.CHF],['냉각수펌프',s.out.CWP],['냉각수 유량',s.inn.CWF],['유압펌프',s.out.OP],['베인 닫힘',s.inn.VCS],['CR',s.out.CR],['MC1',s.out.M1],['2M 완료',s.inn.M2],['냉각탑 팬',s.out.FAN],['오일히터',s.out.HT],['알람',!!s.alarm]];
+const SIG=()=>[['냉수펌프',tbRun(s,'chp')],['냉수 유량',s.inn.CHF],['냉각수펌프',tbRun(s,'cwp')],['냉각수 유량',s.inn.CWF],['유압펌프',tbRun(s,'op')],['베인 닫힘',s.inn.VCS],['CR',s.out.CR],['MC1',s.out.M1],['2M 완료',s.inn.M2],['냉각탑 팬',tbRun(s,'ct')],['오일히터',s.out.HT],['알람',!!s.alarm]];
 function trace(){for(const[k,v]of SIG()){const a=TR.get(k)||TR.set(k,[]).get(k);if(!a.length||a[a.length-1][1]!==!!v)a.push([s.t,!!v])}}
 function chart(){const w=Math.max(220,($('cPane').clientWidth-30)/FZ),L=88,rh=25,t1=Math.max(600,s.t),t0=Math.max(0,t1-3600),X=t=>L+(t-t0)/(t1-t0)*(w-L-8),stp=(t1-t0)>1800?600:(t1-t0)>900?300:120,nr=TR.size;let o='',i=0;
   for(let t=Math.ceil(t0/stp)*stp;t<=t1;t+=stp)o+=`<path d="M${X(t)} 0V${nr*rh+6}" stroke="var(--line)"/><text x="${X(t)}" y="${nr*rh+21}" text-anchor="middle" font-size="12" fill="var(--dim)">${Math.round(t/60)}분</text>`;
@@ -188,11 +188,30 @@ const tCir=()=>subs('cir',[['lad','제어 시퀀스',()=>`<p class="nt">매뉴�
 const FG=()=>[...new Set(TB_FAULT.map(f=>f.g))];
 function fCard(f){const op=openF===f.id,on=s.f[f.id],now=s.alarm===f.id;return`<div class="fl0 ${op?'op':''}"><button type="button" data-f="${f.id}" aria-expanded="${op}"><b>${f.n}</b>${now?'<span class="tagx now">지금 발생</span>':on?'<span class="tagx evap">만들어 둠</span>':`<span class="tagx">${f.id==='oillo'?'기동 대기':'바로 정지'}</span>`}</button>${op||prn?`<div><dl><dt>조건</dt><dd>${f.c}</dd><dt>신호</dt><dd>${f.sig}</dd><dt>원인</dt><dd>${ul(f.why)}</dd><dt>조치</dt><dd>${ul(f.fix)}</dd></dl>${pg(f.p)}${prn?'':`<div class="br">${on?`<button type="button" class="p" data-fx="${f.id}">고치기</button>`:`<button type="button" class="r" data-t="${f.id}">이 이상 만들어 보기</button>`}</div>`}</div>`:''}</div>`}
 function tFlt(){const A=s.alarm&&flt(s.alarm);let o='';
-  if(A){const st=s.phase==='stop',bad=tbBad(s,A.id);o+=`<div class="alm"><h3>${A.n}</h3><p>${A.c}</p><p>${!st?`압축기를 껐고 후순환 중입니다 (${mm(s.pt)} / ${mm(s.tm.oilOff)}).`:bad?'원인이 아직 남아 있습니다. 고친 뒤 리셋하세요.':'원인이 없어졌습니다. 리셋할 수 있습니다.'}</p><div class="br">${s.f[A.id]?`<button type="button" class="p" data-fx="${A.id}">원인 고치기</button>`:''}<button type="button" data-a="reset">리셋</button><button type="button" data-a="buz">버저 ${s.buz?'끄기':'꺼짐'}</button></div></div>`}
+  if(A){const st=s.phase==='stop',bad=tbBad(s,A.id);o+=`<div class="alm"><h3>${A.n}</h3><p>${A.c}</p><p>${!st?`압축기를 껐고 후순환 중입니다 (${mm(s.pt)} / ${mm(s.tm.oilOff)}).`:bad?'원인이 아직 남아 있습니다. 고친 뒤 리셋하세요.':'원인이 없어졌습니다. 리셋할 수 있습니다.'}</p><div class="br">${s.f[A.id]?`<button type="button" class="p" data-fx="${A.id}">원인 고치기</button>`:''}${Object.keys(s.kill).map(k=>`<button type="button" class="p" data-k3="${k}" data-v="auto">${TB_KN[k]} 다시 돌리기</button>`).join('')}<button type="button" data-a="reset">리셋</button><button type="button" data-a="buz">버저 ${s.buz?'끄기':'꺼짐'}</button></div></div>`}
   else if(s.warn)o+=`<div class="vnow warn">${s.warn}</div>`;
   return o+subs('flt',[...FG().map((g,i)=>['g'+i,g,()=>TB_FAULT.filter(f=>f.g===g).map(fCard).join('')]),
     ['sc','상황 만들기',()=>`<p class="nt">경보가 아니라 원인을 넣어 봅니다. 압력과 온도가 어떻게 번지는지, 제어반이 어떻게 버티는지 볼 수 있습니다. 60배로 두면 빨리 지나갑니다.</p>${TB_CAUSE.map(([k,n,d])=>`<div class="fl0"><button type="button" data-cs="${k}"><b>${n}<br><span class="nt">${d}</span></b><span class="tagx${s.f[k]?' evap':''}">${s.f[k]?'고치기':'만들기'}</span></button></div>`).join('')}`],
     ['etc','증상으로 찾기',()=>TB_ETC.map(([n,L,p])=>`<h3>${n}</h3>${ul(L)}${pg(p)}`).join('')]])}
+
+/* ---------- 펌프 조작 ---------- */
+let kv='';const srcT=p=>p==='원리'?'매뉴얼에 없어 원리로 추정':pg(p),eul=w=>w+((w.charCodeAt(w.length-1)-44032)%28?'을':'를');
+const tKil=()=>subs('kil',[['ctl','조작',kCtl],['off','정지하면',kOffT],['on','투입하면',kOnT]]);
+function kCtl(){const off=s.km!=='on',kk=s.k0?s.kl:'';if(kv!==kk+s.k0?.t+s.km){kv=kk+s.k0?.t+s.km;s.kh=[]}
+  let o='';if(!tbComp(s)&&!s.alarm)o+=`<div class="vnow warn">압축기가 멈춰 있습니다. 펌프를 정지해 두고 운전을 누르면 어디서 막히는지, 정상 운전으로 가면 운전 중에 멈췄을 때를 볼 수 있습니다. <button type="button" class="p" data-a="jump">정상 운전으로</button></div>`;
+  o+=`<div class="prs">${Object.keys(TB_KO).map(k=>{const r=k==='op'?tbRun(s,k)&&!s.f.opol:k==='ct'?tbRun(s,k)&&!s.f.tower:tbRun(s,k)&&!s.f[k],v=s.kill[k]?'off':s.force[k]?'on':'auto',b=(x,t)=>`<button type="button" data-k3="${k}" data-v="${x}" aria-pressed="${v===x}">${t}</button>`;return`<div class="prw ${v}"><i class="${r?'r':''}"></i><div><b>${TB_KN[k]}</b><small>${v==='off'?'강제 정지됨':v==='on'?(r?'강제로 돌고 있음':'강제 투입했지만 멈춤'):r?'돌고 있음':'멈춤'}</small></div><div class="sg">${b('auto','자동')}${b('off','정지')}${b('on','투입')}</div></div>`}).join('')}</div>
+  <div class="prw"><div><b>보호 신호</b><small>${['펌프 접점, 차압스위치, 유압 센서가 모두 거짓 신호를 냅니다','펌프 접점만 붙은 채 고장입니다. 차압스위치와 유압 센서는 살아 있습니다','펌프가 멈추면 접점이 떨어져 제어반이 바로 압니다'][s.prot]}</small></div><div class="sg">${TB_PR.map(([v,t])=>`<button type="button" data-kp="${v}" aria-pressed="${s.prot===+v}">${t}</button>`).join('')}</div></div>`;
+  if(!kk)return o+'<p class="nt" style="margin-top:12px">정지나 투입을 누르면 무슨 일이 이어지는지 여기에 나옵니다. 계통도에서 펌프를 눌러도 됩니다.</p>';
+  const L=off?tkSteps(s,kk):tfSteps(s,kk),live=off?s.kill[kk]:s.force[kk];s.kh??=[];L.forEach((c,i)=>{if(c[1])s.kh[i]=true});
+  if(s.alarm)o+=`<div class="alm"><h3>${flt(s.alarm).n}</h3><div class="br">${s.kill[kk]?`<button type="button" class="p" data-k3="${kk}" data-v="auto">${TB_KN[kk]} 다시 돌리기</button>`:''}<button type="button" data-a="reset">리셋</button><button type="button" data-tb="flt">원인과 조치 보기</button></div></div>`;
+  return o+`<h3>${eul(TB_KN[kk])} ${off?'끄면':'강제로 돌리면'}</h3><p class="nt">${mm(Math.max(0,s.t-s.k0.t))} 지남.${live?'':' 지금은 자동으로 되돌린 뒤입니다.'} 변화가 느리면 위의 시간 빠르기를 올리세요.</p><ol class="stg chn">${L.map((c,i)=>`<li class="${c[1]?'nw':s.kh[i]?'hd':''}">${c[0]}<small>${c[2]}${c[2]?' · ':''}${srcT(c[3])}</small></li>`).join('')}</ol>${kChart()}<p class="nt">온도와 압력이 변하는 빠르기는 가정입니다. 실제 기기에서 일부러 해 보지 마세요.</p>`}
+function kMini(i,n,u,dg,mn){const z=s.k0.t,H=s.hist.filter(r=>r[0]>=z-300&&r[i]!=null);if(H.length<3)return'';const v=H[H.length-1][i];let a=Math.min(...H.map(r=>r[i])),b=Math.max(...H.map(r=>r[i]));if(b-a<mn){const m=(a+b)/2;a=m-mn/2;b=m+mn/2}
+  const T0=H[0][0],T1=Math.max(T0+120,H[H.length-1][0]),X=t=>2+(t-T0)/(T1-T0)*166,Y=q=>37-(q-a)/(b-a)*34;return`<div class="kv"><span>${n}</span><b>${v.toFixed(dg)}<i>${u}</i></b><svg viewBox="0 0 170 40" preserveAspectRatio="none" role="img" aria-label="${n} 변화">${z>=T0?`<path d="M${X(z)} 0V40" stroke="var(--hot)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`:''}<path d="${H.map((r,j)=>(j?'L':'M')+X(r[0]).toFixed(1)+' '+Y(r[i]).toFixed(1)).join('')}" fill="none" stroke="var(--neu)" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg></div>`}
+const kChart=()=>{const h=kMini(1,'냉수 출구','℃',1,2)+kMini(5,'증발압력','kg/㎠',2,.4)+kMini(4,'응축압력','kg/㎠',2,1)+kMini(7,'베어링 온도','℃',1,4);return h&&`<div class="kvs">${h}</div>`};
+const kAcc=(id,n,tag,b)=>{const op=prn||openF===id;return`<div class="fl0${op?' op':''}"><button type="button" data-f="${id}" aria-expanded="${op}"><b>${n}</b>${tag}</button>${op?`<div>${b}</div>`:''}</div>`};
+const kOffT=()=>Object.keys(TB_KO).map(k=>{const t=TB_KT[k];return kAcc('k'+k,TB_KN[k],`<span class="tagx ${t[3]==='가장 위험'?'now':t[3]==='높음'?'dil':''}">${t[3]}</span>`,`<dl><dt>제어반</dt><dd>${t[0]}</dd><dt>놔두면</dt><dd>${t[1]}</dd><dt>할 일</dt><dd>${t[2]}</dd></dl><p>${srcT(t[4])}</p>`)}).join('');
+const kOnT=()=>'<p class="nt">강제 투입은 제어반 신호와 상관없이 펌프 기동반에서 손으로 돌리는 상태입니다. 순서와 보호를 건너뛰므로 점검할 때만 잠깐 씁니다.</p>'+Object.keys(TB_KO).map(k=>{const t=TB_FT[k];return kAcc('w'+k,TB_KN[k],'',`<dl><dt>쓰는 때</dt><dd>${t[0]}</dd><dt>주의</dt><dd>${t[1]}</dd></dl><p>${srcT(t[2])}</p>`)}).join('');
+function setK(k,v){tbHand(s,k,v);s.inn=tbIn(s);trace();paint();bar();if(P.tab!=='kil'&&v!=='auto'){P.sub.kil='ctl';goTab('kil')}else pane(true)}
 
 /* ---------- 작업 순서, 입출력, 안내서, 기준값 ---------- */
 function pBody(p){const c=P.ck[p.id]||[];return`${p.warn?`<div class="warn"><p>${p.warn}</p></div>`:''}<ul class="ck">${p.s.map((x,i)=>`<li class="${c[i]?'on':''}"><button type="button" data-c="${i}" aria-pressed="${!!c[i]}"><i>${c[i]?'✓':i+1}</i><span>${x}</span></button></li>`).join('')}</ul><p>${pg(p.p)}</p>`}
@@ -216,7 +235,7 @@ function tRef(){return subs('ref',[['np','명판',()=>TB_NPL.map(([n,L])=>`<h3>$
 /* 조작판넬 (panel.js) */
 const PX=()=>({k:'tb',s,P,prn,pg,phase:()=>PH[s.phase][0]+(s.alarm?' - '+flt(s.alarm).n:''),get:k=>k.startsWith('tm.')?s.tm[k.slice(3)]:s[k],set:(k,v)=>{if(k.startsWith('tm.'))s.tm[k.slice(3)]=P.tm[k.slice(3)]=v;else{s[k]=v;if(KEEP.includes(k))P.set[k]=v}}});
 const tPan=()=>Panel.html(PX());
-const TAB=[['op','운전',tOp],['pan','조작판넬',tPan],['cir','시퀀스 회로',tCir],['flt','이상·경보',tFlt],['proc','작업 순서',tProc],['io','입출력',tIO],['man','한글 안내서',tMan],['ref','기준값',tRef]];
+const TAB=[['op','운전',tOp],['pan','조작판넬',tPan],['cir','시퀀스 회로',tCir],['kil','펌프 조작',tKil],['flt','이상·경보',tFlt],['proc','작업 순서',tProc],['io','입출력',tIO],['man','한글 안내서',tMan],['ref','기준값',tRef]];
 function bar(){const[t,c]=PH[s.phase];$('cSt').className=s.alarm?'bad':c;$('cSt').innerHTML=`<i></i>${s.alarm&&s.phase==='stop'?'이상 정지':t}`;
   $('cMsg').innerHTML=s.alarm?`<b>${flt(s.alarm).n}</b> ${s.msg}`:s.msg?`<b>${s.msg}</b>`:s.warn?s.warn:s.phase==='stop'?'운전을 누르면 순서대로 기동합니다.':s.phase==='oil'?`오일 순환 ${mm(s.oilT)} / ${mm(s.tm.oilOn)}`:s.phase==='run'?`냉수 출구 ${f1(s.cho)}℃`:s.phase==='coast'?`${mm(s.pt)} / ${mm(s.tm.oilOff)}`:s.phase==='idle'?`냉수가 ${f1(s.sv+s.dAuto)}℃가 되면 다시 켜집니다.`:'';
   $('cGo').disabled=s.phase!=='stop'||!!s.alarm;$('cNo').disabled=s.phase==='stop'||s.phase==='vclose'||s.phase==='coast'&&!s.auto;$('cRe').disabled=!s.alarm;for(const b of $('cBar').querySelectorAll('[data-x]'))b.setAttribute('aria-pressed',+b.dataset.x===P.spd)}
@@ -227,7 +246,7 @@ function pane(force){const now=performance.now();if(!force&&(down||now-paneT<300
   if(fo!=null){const e=$('cQ');e?.focus();e?.setSelectionRange(fo,fo)}for(const b of $('cTabs').children)b.setAttribute('aria-selected',b.dataset.b===P.tab)}
 const fltTo=id=>{const f=flt(id);if(f){P.sub.flt='g'+FG().indexOf(f.g);openF=id}};
 function tick(){const now=performance.now(),dt=Math.min(.5,(now-last)/1000);last=now;let d=dt*P.spd;while(d>1e-6){const h=Math.min(.25,d);tbTick(s,h);d-=h;trace()}
-  if(s.alarm&&s.alarm!==seen){P.tab='flt';proc='';fltTo(s.alarm);paneKey='';pane(true);$('cPane').scrollTop=0}seen=s.alarm;paint();bar();pane()}
+  if(s.alarm&&s.alarm!==seen&&P.tab!=='kil'){P.tab='flt';proc='';fltTo(s.alarm);paneKey='';pane(true);$('cPane').scrollTop=0}seen=s.alarm;paint();bar();pane()}
 const reset=()=>{s=mk();TR=new Map;s.inn=tbIn(s);trace();seen=null};
 function toast(t){if(t){s.msg=t;bar();const x=s;setTimeout(()=>{if(x.msg===t){x.msg='';if(isOpen)bar()}},3500)}}
 const goTab=v=>{if(v==='flt'&&s.alarm)fltTo(s.alarm);P.tab=v;proc='';q='';paneKey='';$('cSheet').hidden=true;if($('chill').classList.contains('full'))$('cBig').click();pane(true);$('cPane').scrollTop=0;save()};
@@ -241,7 +260,7 @@ function init(){Chiller.unbuild();paneKey='';const C=$('chill');C.classList.remo
   $('cLay').onclick=e=>{const l=e.target.closest('[data-lay]')?.dataset.lay;if(l){P.lay=l;step=0;stopAuto();walk();save()}};
   $('cWalk').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;if(b.dataset.w==='auto'){if(auto)stopAuto();else auto=setInterval(()=>{step++;walk()},4500)}else{stopAuto();step+=+b.dataset.w}walk()};
   $('cSvg').onclick=e=>{const g=e.target.closest('[data-e]');if(g)eqInfo(g.dataset.e);else $('cSheet').hidden=true};
-  $('cSheet').onclick=e=>{if(e.target.closest('.x'))$('cSheet').hidden=true};
+  $('cSheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tb)return goTab(b.dataset.tb);$('cSheet').hidden=true;if(b.dataset.k3)setK(b.dataset.k3,b.dataset.v)};
   $('cBig').onclick=e=>{const b=C.classList.toggle('full');e.target.textContent=b?'작게 보기':'크게 보기';size()};
   const zs=()=>parseFloat($('cSvg').style.width)/1240,Z=k=>{zm=Math.max(.25,Math.min(2.2,k));size()};
   $('cz').onclick=e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(z==='0'){zm=0;return size()}if(z)Z(zs()*z)};
@@ -258,6 +277,8 @@ function init(){Chiller.unbuild();paneKey='';const C=$('chill');C.classList.remo
   box.onclick=e=>{const t=e.target,g=a=>t.closest(`[data-${a}]`)?.dataset[a];let v;
     if((v=g('pn'))!=null){Panel.act(PX(),v);s.inn=tbIn(s);paint();bar();save();return pane(true)}
     if((v=g('sb'))!=null){P.sub[v]=t.closest('[data-sb]').dataset.v;save();return pane(true)}
+    if((v=g('k3'))!=null)return setK(v,t.closest('[data-k3]').dataset.v);
+    if((v=g('kp'))!=null){s.prot=+v;s.inn=tbIn(s);return pane(true)}
     if((v=g('tb'))!=null)return goTab(v);
     if((v=g('ch'))!=null){chap=+v;return pane(true)}
     if((v=g('vm'))!=null){s.vm=v==='man'?Math.round(s.u):null;return pane(true)}

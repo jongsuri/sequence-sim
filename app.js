@@ -74,8 +74,8 @@ function guide(nx){
   else if(note){t=esc(note.t);cls=note.bad?'err':''}
   else if(run){const cb=doc.parts.find(p=>typ(p).poles&&opt(p,'src')!=='off');
     if(!cb)t='전원이 있는 차단기가 없어요.';else if(!st[cb.id].on)t=st[cb.id].trip?'<b>차단기가 떨어졌어요.</b> 원인을 고친 뒤 눌러서 다시 올리세요.':'<b>차단기를 눌러 ON</b> 하세요.';
-    else{const on=doc.parts.filter(active).map(p=>p.id);t=`${les?esc(les.goal)+' ':''}<b>${on.length?'동작 중: '+on.map(esc).join(', '):'동작 중인 부하 없음'}</b>`}}
-  else if(S.wf!=='all'){const v=viewWires();t=v?`<b>${esc(pick.id?pName(pick.id):wn(pick.net))}</b> ${pick.id?'에 이어진 ':''}전선 ${v.w.size}가닥만 보고 있어요.`:'배선을 볼 부품이나 전선을 누르세요.';act=v?['전체 보기',()=>setWf('all')]:null}
+    else{const on=doc.parts.filter(active).map(p=>p.id),v=focusOn()&&viewWires();if(v){t=`<b>${esc(pick.id?pName(pick.id):wn(pick.net))}</b>${pick.id?'에 이어진':''} 전선 ${v.w.size}가닥만 색으로 보여요. <b>${on.length?'동작 중: '+on.map(esc).join(', '):'동작 중인 부하 없음'}</b>`;act=['전체 보기',unfocus]}else t=`${les?esc(les.goal)+' ':''}<b>${on.length?'동작 중: '+on.map(esc).join(', '):'동작 중인 부하 없음'}</b>`}}
+  else if(S.wf!=='all'){const v=viewWires();t=v?`<b>${esc(pick.id?pName(pick.id):wn(pick.net))}</b>${pick.id?'에 이어진':''} 전선 ${v.w.size}가닥만 보고 있어요.`:'배선을 볼 부품이나 전선을 누르세요.';act=v?['전체 보기',()=>setWf('all')]:null}
   else if(les&&!left){const s=S.score[S.les],q=grade(s),i=LESSONS.indexOf(les);cls='done';t=S.mode==='test'&&!s.auto?`<b>완료 ${q.g} (${q.p}점)</b> 오답 ${s.err}회, 힌트 ${s.hint}회, ${s.t>59?Math.floor(s.t/60)+'분 ':''}${s.t%60}초`:'<b>배선 완료.</b> 전원을 넣어 동작을 확인하세요.';act=LESSONS[i+1]?['다음 회로',()=>open(LESSONS[i+1].id)]:['자유 작업대',()=>open('free')]}
   else if(pend)t=`<b>${esc(tName(pend))}</b>에서 출발. 이을 단자를 누르세요.`;
   else if(les&&S.mode==='guide'){t=`다음 <b>${wn(left.net)}</b>: ${esc(tName(left.a))} ↔ ${esc(tName(left.b))}`;if(cam.k<.8)act=['위치 보기',()=>look(left.a,left.b)]}
@@ -87,7 +87,7 @@ function guide(nx){
 
 /* ---------- 운전 ---------- */
 const active=p=>{const s=st[p.id]||{},t=typ(p);if(t.act)return!!t.act(p,s,R);if(t.coil)return!!s.on;if(p.type.startsWith('motor'))return s.spd>.05;if(t.loads&&!t.meter)return R?.load?.[p.id]?.some(l=>l.v>=rated(p)*.8);return false};
-function start(){run=true;st=initState(doc,false);R=solve(doc,st);shortW=[];pend=sel=note=null;flips=[];clock=0;last=performance.now();LOG=[];CH=new Map;logv('전원 준비');snap(true);clearInterval(timer);timer=setInterval(loop,50)}
+function start(){run=true;if(S.wf==='all')pick=SH&&!demo?{id:SH.id}:null;st=initState(doc,false);R=solve(doc,st);shortW=[];pend=sel=note=null;flips=[];clock=0;last=performance.now();LOG=[];CH=new Map;logv('전원 준비');snap(true);clearInterval(timer);timer=setInterval(loop,50)}
 function stop(){if(demo){const d=demo;demo=null;doc=d.back;hist=d.hist;redo=d.redo;closeSheet();rebuild()}run=false;clearInterval(timer);press.clear();st=initState(doc||{parts:[]},false);R=null;shortW=[]}
 const logv=(t,c)=>{LOG.unshift([clock,t,c]);if(LOG.length>200)LOG.pop()};
 function sigs(){const o=[];for(const p of doc.parts){const s=st[p.id],t=typ(p);if(t.poles||p.type==='tb'||t.meter||p.type==='am'||p.type==='fuse')continue;
@@ -141,7 +141,10 @@ const icon=(type,o)=>{const p={id:typ({type}).pre,type,x:0,y:0,o:{src:'off',...o
 $('bench').insertAdjacentHTML('afterbegin',DEFS);
 const cache=new Map;let wKey='',oKey='';
 /* 고른 부품이나 전선에 딸린 배선만: null이면 전체 */
-function viewWires(){if(S.wf==='all'||!pick||pick.id&&!part(pick.id))return null;const w=new Set,N=new Set(pick.net?[pick.net]:[]),parts=new Set(pick.id?[pick.id]:[]);
+/* 전원이 들어온 동안 고른 부품의 배선만 색으로 두고 나머지는 회색으로 (배선 보기가 '전체'일 때) */
+const focusOn=()=>run&&S.wf==='all'&&!!pick;
+const unfocus=()=>{pick=null;paneKey='';if(SH)closeSheet();draw()};
+function viewWires(){if(S.wf==='all'&&!run||!pick||pick.id&&!part(pick.id))return null;const w=new Set,N=new Set(pick.net?[pick.net]:[]),parts=new Set(pick.id?[pick.id]:[]);
   if(pick.id)doc.wires.forEach((x,i)=>{if([x.a,x.b].some(t=>t.split('.')[0]===pick.id)){w.add(i);N.add(numOf(x.a))}});
   if(pick.net||S.wf==='net')doc.wires.forEach((x,i)=>{if(N.has(numOf(x.a)))w.add(i)});
   for(const i of w)for(const t of[doc.wires[i].a,doc.wires[i].b])parts.add(t.split('.')[0]);return{w,parts,nets:N}}
@@ -155,14 +158,14 @@ function drawBoard(){const b=doc.board,k=Math.min(1.6,1/cam.k),on=!run&&!tester&
   $('gBd').innerHTML=o}
 const hitBoard=q=>{if(run||tester||inspect)return null;let best=null,lim=26/cam.k;for(const[h,x,y]of HND(doc.board)){const d=Math.hypot(q.x-x,q.y-y);if(d<lim){lim=d;best=h}}return best};
 function drawBench(nx){
-  const gp=$('gP'),ids=new Set,V=viewWires(),hl=demo?.hl;drawBoard();
+  const gp=$('gP'),ids=new Set,V=viewWires(),foc=!!V&&focusOn(),hl=demo?.hl;drawBoard();
   for(const p of doc.parts){ids.add(p.id);let c=cache.get(p.id);if(!c||c.p!==p){c?.el.remove();const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.innerHTML='<g></g><g></g>';gp.append(el);cache.set(p.id,c={p,el,a:'',h:'',t:''})}
     const[ia,ib]=isReal()?realFace(p,st[p.id],R,st._env):['',face(p,st[p.id],R,st._env)];if(ia!==c.a){c.el.firstChild.innerHTML=ia;c.a=ia}
     const h=ib+(sel?.part===p.id||SH?.id===p.id?`<rect x="-4" y="-4" width="${W(p)+8}" height="${H(p)+8}" rx="8" fill="none" stroke="var(--go)" stroke-width="3"/>`:hl?.has(p.id)||V&&pick.id===p.id?`<rect x="-5" y="-5" width="${W(p)+10}" height="${H(p)+10}" rx="9" fill="none" stroke="var(--go)" stroke-width="3.5" class="${hl?'pulse':''}"/>`:''),t=`translate(${p.x} ${p.y})`;
-    if(h!==c.h){c.el.lastChild.innerHTML=h;c.h=h}if(t!==c.t){c.el.setAttribute('transform',t);c.t=t}const op=V&&!V.parts.has(p.id)?'.25':'';if(op!==(c.o||'')){c.el.style.opacity=op;c.o=op}}
+    if(h!==c.h){c.el.lastChild.innerHTML=h;c.h=h}if(t!==c.t){c.el.setAttribute('transform',t);c.t=t}const op=V&&!V.parts.has(p.id)?foc?'.45':'.25':'';if(op!==(c.o||'')){c.el.style.opacity=op;c.o=op}}
   for(const[id,c]of cache)if(!ids.has(id)){c.el.remove();cache.delete(id)}
-  let o='',tags='';const TG=[];
-  doc.wires.forEach((w,i)=>{const P=paths[i];if(!P||V&&!V.w.has(i))return;const n=numOf(w.a),d=pathD(P),main=isMain(w.a)&&isMain(w.b),h=phase[phase.f(w.a)],v=run&&R&&!R.short?R.v(w.a):null,m=v?Math.hypot(v[0],v[1]):0,bad=shortW.includes(i);
+  let o='',tags='',grey='';const TG=[];
+  doc.wires.forEach((w,i)=>{const P=paths[i];if(!P)return;if(V&&!V.w.has(i)){if(foc)grey+=`<path d="${pathD(P)}" stroke-width="${isMain(w.a)&&isMain(w.b)?5:3.6}"/>`;return}const n=numOf(w.a),d=pathD(P),main=isMain(w.a)&&isMain(w.b),h=phase[phase.f(w.a)],v=run&&R&&!R.short?R.v(w.a):null,m=v?Math.hypot(v[0],v[1]):0,bad=shortW.includes(i);
     let[c,e]=w.c?[CL[w.c][0],w.c==='k'?'#efeee6':'#17191a']:h==='N'?PH.N:main&&h?PH[h]:[CL.y[0],'#17191a'],glow='';
     if(run){if(bad){c='#ff2a1f';e='#17191a'}else if(!v)c=main?c:h==='N'?'#7d8a96':'#a89f78';
       else if(m>200){glow='#ff3b2f';if(main){const a=Math.abs(v[0]-220)<40?'R':v[1]<0?'S':'T';[c,e]=PH[a]}else{c='#ff3b2f';e='#17191a'}}else if(m<20){c='#2f8ff0';glow='#2f8ff0'}else{c='#ff9d2e';glow='#ff9d2e'}}
@@ -171,7 +174,7 @@ function drawBench(nx){
     const sg=P.slice(1).map((e,j)=>[Math.abs(e[0]-P[j][0])+Math.abs(e[1]-P[j][1]),j+1]).filter(e=>e[0]>30).sort((a,b)=>b[0]-a[0]).slice(0,3),q=Math.max(18,8+7*n.length);let at=null;
     for(const[,j]of sg){for(const f of[.5,.35,.65,.22,.78]){const x=P[j-1][0]+(P[j][0]-P[j-1][0])*f,y=P[j-1][1]+(P[j][1]-P[j-1][1])*f;at??=[x,y];if(!TG.some(r=>Math.abs(r[0]-x)<(r[2]+q)/2+1&&Math.abs(r[1]-y)<16)){at=[x,y];at.ok=1;break}}if(at?.ok)break}
     if(at){const[x,y]=at;TG.push([x,y,q]);tags+=`<rect x="${x-q/2}" y="${y-7}" width="${q}" height="14" rx="3" fill="#fff" stroke="#17191a"/><text class="tag" x="${x}" y="${y+4}">${n}</text>`}});
-  o=`<g fill="none" stroke-linejoin="round">${o}</g>${tags}`;if(o!==wKey){$('gW').innerHTML=o;wKey=o}
+  o=`<g fill="none" stroke-linejoin="round">${grey?`<g class="gry">${grey}</g>`:''}${o}</g>${tags}`;if(o!==wKey){$('gW').innerHTML=o;wKey=o}
   o='';const ring=(t,c,cl)=>{const q=termPos(doc,t);return q?`<circle class="${cl}" cx="${q.x}" cy="${q.y}" r="16" fill="none" stroke="${c}" stroke-width="5"/>`:''};
   if(nx){if(pend!==nx.a)o+=ring(nx.a,'#ff6a13','pulse');if(pend!==nx.b)o+=ring(nx.b,'#ff6a13','pulse')}
   if(pend)o+=ring(pend,'#ff6a13','');if(SH?.term)o+=ring(SH.id+'.'+SH.term,'#ff6a13','');
@@ -197,7 +200,7 @@ function measure(){
 const TABS=[['draw','도면','배선에서 자동으로 그린 시퀀스 도면입니다. 전원을 넣으면 전기가 흐르는 길이 색으로 바뀝니다.'],['story','동작 설명','이 회로가 어떤 순서로 움직이는지 한 단계씩 보여 주고, 부하마다 언제 켜지는지 알려 줍니다.'],['chart','타임차트','버튼, 릴레이, 타이머, 램프가 언제 켜지고 꺼졌는지 시간 순서로 보여 줍니다.'],['state','상태','상별 전압, 부하별 전압과 전류, 타이머 남은 시간, 트립을 숫자로 보여 줍니다.'],['log','동작 기록','무엇이 언제 동작했는지 적은 기록입니다.'],['nets','결선표','선번호마다 어느 단자가 이어져 있는지 보여 줍니다.']];
 $('tabs').innerHTML=TABS.map(t=>`<button type="button" role="tab" data-t="${t[0]}" data-tip="${t[2]}">${t[1]}</button>`).join('')+'<button type="button" id="fold" data-tip="아래 화면을 접어 작업대를 넓게 씁니다.">접기</button>';
 $('tabs').onclick=e=>{const t=e.target.dataset?.t;if(t){S.tab=t;S.shut=false}else if(e.target.id==='fold')S.shut=!S.shut;else return;paneKey='';draw();requestAnimationFrame(()=>{if(!userCam)fit();draw()});save()};
-let paneKey='',paneT=0;
+let paneKey='',paneT=0,paneP='';
 function pane(nx){
   $('panel').classList.toggle('shut',S.shut);$('fold').textContent=S.shut?'펼치기':'접기';
   for(const b of $('tabs').querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.t===S.tab&&!S.shut);
@@ -212,7 +215,7 @@ function pane(nx){
     let h='';if(L.svg)h+=(m?'<div class="cap">보조회로 (조작)</div>':'')+`<svg ${fitW(L.w)} viewBox="0 0 ${L.w} ${L.h}" role="img" aria-label="시퀀스 도면">${L.svg}</svg>`;
     if(m)h+=`<div class="cap">주회로 (동력)</div><svg ${fitW(m.w)} viewBox="0 0 ${m.w} ${m.h}" role="img" aria-label="주회로 도면">${m.svg}</svg>`;
     if(!les&&L.lost.length)h+=`<p class="none">전원과 이어지지 않아 도면에 못 그린 부품: ${L.lost.map(i=>esc(pName(i))).join(', ')}</p>`;
-    const y=box.scrollTop,x=box.scrollLeft;box.innerHTML=h||'<p class="none">전선을 이으면 도면이 자동으로 그려집니다.</p>';box.scrollTop=y;box.scrollLeft=x;box.classList.toggle('pk',!!V);if(V){const me=V.parts;for(const e of box.querySelectorAll('g[data-p]')){e.classList.toggle('me',S.wf==='net'||pick.net?me.has(e.dataset.p):e.dataset.p===pick.id);e.classList.toggle('pkd',e.dataset.p===pick.id)}box.querySelector('.pkd')?.scrollIntoView({block:'nearest',inline:'nearest'})}return}
+    const y=box.scrollTop,x=box.scrollLeft;box.innerHTML=h||'<p class="none">전선을 이으면 도면이 자동으로 그려집니다.</p>';box.scrollTop=y;box.scrollLeft=x;box.classList.toggle('pk',!!V);if(V){const me=V.parts;for(const e of box.querySelectorAll('g[data-p]')){e.classList.toggle('me',S.wf==='net'||pick.net?me.has(e.dataset.p):e.dataset.p===pick.id);e.classList.toggle('pkd',e.dataset.p===pick.id)}const pk=pick.id||pick.net;if(!run||pk!==paneP)box.querySelector('.pkd')?.scrollIntoView({block:'nearest',inline:'nearest'});paneP=pk}else paneP='';return}
   box.classList.remove('pk');if(S.tab==='story')return storyPane(box);
   if(now-paneT<120&&paneKey===S.tab)return;paneT=now;const same=paneKey===S.tab;paneKey=S.tab;const y=box.scrollTop;
   if(S.tab==='chart')box.innerHTML=chart();
@@ -338,7 +341,7 @@ function fit(){const b=svg.getBoundingClientRect();if(!b.width)return;const q=do
 const loc=e=>{const b=svg.getBoundingClientRect(),sx=e.clientX-b.left,sy=e.clientY-b.top;return{sx,sy,x:(sx-cam.x)/cam.k,y:(sy-cam.y)/cam.k}};
 function hitTerm(q){let best=null,lim=Math.max(14,Math.min(24/cam.k,20));for(const p of doc.parts){const t=T(p);for(const n in t){const d=Math.hypot(p.x+t[n][0]-q.x,p.y+t[n][1]-q.y);if(d<lim){lim=d;best=p.id+'.'+n}}}return best}
 const hitPart=q=>[...doc.parts].reverse().find(p=>q.x>=p.x&&q.y>=p.y&&q.x<=p.x+W(p)&&q.y<=p.y+H(p));
-function hitWire(q){let best=null,lim=12/cam.k;const V=viewWires();paths.forEach((P,i)=>{if(P&&!(V&&!V.w.has(i)))for(let j=1;j<P.length;j++){const[a,b]=[P[j-1],P[j]],l=(b[0]-a[0])**2+(b[1]-a[1])**2,u=l?Math.max(0,Math.min(1,((q.x-a[0])*(b[0]-a[0])+(q.y-a[1])*(b[1]-a[1]))/l)):0,d=Math.hypot(a[0]+u*(b[0]-a[0])-q.x,a[1]+u*(b[1]-a[1])-q.y);if(d<lim){lim=d;best=i}}});return best}
+function hitWire(q){let best=null,lim=12/cam.k;const V=focusOn()?null:viewWires();paths.forEach((P,i)=>{if(P&&!(V&&!V.w.has(i)))for(let j=1;j<P.length;j++){const[a,b]=[P[j-1],P[j]],l=(b[0]-a[0])**2+(b[1]-a[1])**2,u=l?Math.max(0,Math.min(1,((q.x-a[0])*(b[0]-a[0])+(q.y-a[1])*(b[1]-a[1]))/l)):0,d=Math.hypot(a[0]+u*(b[0]-a[0])-q.x,a[1]+u*(b[1]-a[1])-q.y);if(d<lim){lim=d;best=i}}});return best}
 function zoomAt(f,sx,sy){const k=Math.max(.25,Math.min(4,cam.k*f)),r=k/cam.k;cam={k,x:sx-(sx-cam.x)*r,y:sy-(sy-cam.y)*r};userCam=true}
 function ask(q){const t=hitTerm(q),p=hitPart(q);if(t){const[i,n]=t.split('.');info(i,n)}else if(p)info(p.id);else{const w=hitWire(q);if(w!=null)wireInfo(w);else return false}return true}
 const noLP=()=>{clearTimeout(lp);lp=0};
@@ -375,7 +378,7 @@ function up(e){
   if(h.k==='held')return;
   if(h.k==='ask'){if(!h.far)ask(h.q)}
   else if(h.k==='probe'){if(!h.far)probe=!probe||probe[1]?[h.t]:[probe[0],h.t]}
-  else if(h.k==='push'){if(!h.far)setPick({id:h.p.id});if(!h.far&&!act(h.p,true,e.pointerId,(h.q.x-h.p.x)/W(h.p)))info(h.p.id)}
+  else if(h.k==='push'){if(!h.far){const same=focusOn()&&pick.id===h.p.id&&(!isPC()||SH?.id===h.p.id);if(S.wf!=='all')setPick({id:h.p.id});if(!act(h.p,true,e.pointerId,(h.q.x-h.p.x)/W(h.p))){if(same)return unfocus();info(h.p.id)}}}
   else if(h.k==='wire'){rub=null;note=null;sel=null;if(h.far){const t=hitTerm(q);pend=null;if(t&&t!==h.t)connect(h.t,t)}else if(h.had){if(h.had===h.t)pend=null;else connect(h.had,h.t)}}
   else if(h.k==='board'){if(h.moved){redo=[];hist.push(h.snap);if(!userCam)fit();else{const b=svg.getBoundingClientRect(),q=doc.board;if((q.x+q.w)*cam.k+cam.x>b.width||(q.y+q.h)*cam.k+cam.y>b.height||q.x*cam.k+cam.x<0||q.y*cam.k+cam.y<0)fit()}save()}}
   else if(h.k==='part'){if(h.moved){hist.push(h.snap);if(h.edge)say('작업 구역 끝이에요. 테두리의 손잡이를 끌면 넓어집니다.');save()}else{setPick({id:h.p.id});pend=null;note=null;sel=isFree()&&sel?.part!==h.p.id?{part:h.p.id}:null;if(isPC()){const w=sel;info(h.p.id);sel=w}else if(!isFree()&&S.wf==='all')say('단자(번호가 적힌 동그라미)를 누르면 전선이 나옵니다. 부품을 길게 누르면 설명이 나와요.')}}
@@ -483,13 +486,13 @@ const chTab=t=>{setView(S.chu==='u4'?'ch4':'ch');MC().tab(t)};
 const selPart=()=>sel?.part||SH?.id;
 const dupSel=()=>{const p=part(selPart());if(p&&isFree()&&!run){const n=addPart(p.type,clone(p.o||{}),p.color);if(SH)info(n);sel={part:n};draw()}};
 const delSel=()=>{if(run)return;if(!sel&&SH&&isFree())sel={part:SH.id};removeSel()};
-const HELP=[['단자 → 단자','두 단자를 차례로 누르거나 끌어서 전선을 잇습니다'],['부품 끌기','왼쪽 목록에서 작업대로 끌어 놓거나, 놓인 부품을 옮깁니다'],['오른쪽 단추','부품, 단자, 전선의 메뉴가 나옵니다'],['휠 / 가운데 단추 끌기','확대와 축소 / 화면 이동'],['F5','전원 넣기, 끄기 (흡수식에서는 운전, 정지)'],['F7','회로 점검'],['T / I','테스터 / 설명 보기'],['R','실물 모습과 기호 그림 번갈아 보기'],['Ctrl+Z / Ctrl+Y','되돌리기 / 다시 실행'],['Ctrl+D / Delete','복제 / 삭제'],['Ctrl+S / Ctrl+O / Ctrl+N','저장 / 열기 / 새 회로'],['0 / + / −','전체 보기 / 확대 / 축소'],['W','고른 부품의 배선만 보기, 전체 보기'],['Ctrl++ / Ctrl+−','글자 크게 / 작게'],['Alt+1 ~ 6','도면, 동작 설명, 타임차트, 상태, 동작 기록, 결선표'],['F2 / F3 / F4','시퀀스 배선 / 흡수식 1,2호기 / 흡수식 4호기'],['Esc','취소, 닫기']];
+const HELP=[['단자 → 단자','두 단자를 차례로 누르거나 끌어서 전선을 잇습니다'],['부품 끌기','왼쪽 목록에서 작업대로 끌어 놓거나, 놓인 부품을 옮깁니다'],['오른쪽 단추','부품, 단자, 전선의 메뉴가 나옵니다'],['휠 / 가운데 단추 끌기','확대와 축소 / 화면 이동'],['F5','전원 넣기, 끄기 (흡수식에서는 운전, 정지)'],['F7','회로 점검'],['T / I','테스터 / 설명 보기'],['R','실물 모습과 기호 그림 번갈아 보기'],['Ctrl+Z / Ctrl+Y','되돌리기 / 다시 실행'],['Ctrl+D / Delete','복제 / 삭제'],['Ctrl+S / Ctrl+O / Ctrl+N','저장 / 열기 / 새 회로'],['0 / + / −','전체 보기 / 확대 / 축소'],['전원 중 부품 누르기','그 부품에 이어진 배선만 색으로 남기고 나머지는 회색으로 합니다. 빈 곳을 누르면 돌아옵니다'],['W','고른 부품의 배선만 보기, 전체 보기'],['Ctrl++ / Ctrl+−','글자 크게 / 작게'],['Alt+1 ~ 6','도면, 동작 설명, 타임차트, 상태, 동작 기록, 결선표'],['F2 / F3 / F4','시퀀스 배선 / 흡수식 1,2호기 / 흡수식 4호기'],['Esc','취소, 닫기']];
 const help=()=>modal(`<h2>단축키와 마우스</h2><ul>${HELP.map(([a,b])=>`<li style="display:flex;gap:12px"><b style="width:170px;flex:none">${a}</b><span>${b}</span></li>`).join('')}</ul>`);
 const MENU=[['파일',()=>[['새 회로',fNew,'Ctrl+N'],[desk?'열기...':'내 회로에서 열기',fOpen,'Ctrl+O'],[desk?'저장':'내 회로에 저장',()=>fSave(),'Ctrl+S'],...(desk?[['다른 이름으로 저장...',()=>fSave(1),'Ctrl+Shift+S'],0,[MC().on?'지금 탭을 PDF로 저장...':'도면을 PDF로 저장...',fPdf,'Ctrl+P'],[MC().on?'계통도를 그림으로 저장...':'작업대를 그림으로 저장...',fPng]]:[]),0,['내 회로 보관함',()=>$('saves').click()]]],
 ['편집',()=>[['되돌리기',()=>$('undo').click(),'Ctrl+Z',run||!hist.length],['다시 실행',doRedo,'Ctrl+Y',run||!redo.length],0,['복제',dupSel,'Ctrl+D',!isFree()||run||!selPart()],['삭제',delSel,'Delete',run||!(sel||SH&&isFree())],['전선 모두 지우기',()=>$('clear').click(),'',run||!doc.wires.length],0,['이 회로를 자유 작업대로 복사',toFree,'',isFree()],0,['작업 구역 넓히기',()=>growBoard(80),'',run],['작업 구역을 부품에 맞추기',()=>growBoard(0),'',run]],1],
 ['보기',()=>[[isReal()?'기호 그림으로 보기':'실물 모습으로 보기',()=>setLook(isReal()?'sym':'real'),'R'],0,...TABS.map((t,i)=>[t[1],()=>tabTo(i),'Alt+'+(i+1),MC().on]),0,['전체 보기',()=>$('fit').click(),'0',MC().on],['확대',()=>mid(1.3),'+',MC().on],['축소',()=>mid(1/1.3),'−',MC().on],0,['배선: 전체',()=>setWf('all'),'',MC().on],['배선: 고른 부품만',()=>setWf('part'),'W',MC().on],['배선: 같은 선번호까지',()=>setWf('net'),'',MC().on],0,['글자 크게',()=>setFz(Math.min(1.6,S.fz+.1)),'Ctrl++'],['글자 작게',()=>setFz(Math.max(.8,S.fz-.1)),'Ctrl+−'],['화면 설정...',viewSet],[dark()?'밝은 화면':'어두운 화면',()=>{S.theme=dark()?'light':'dark';theme();save()}]]],
 ['운전',()=>[[run?'전원 끄기':'전원 넣기',()=>$('run').click(),'F5'],['테스터',()=>$('tester').click(),'T'],['회로 점검',()=>$('check').click(),'F7'],0,['1배속',()=>{S.speed=1;save()}],['4배속',()=>{S.speed=4;save()}]],1],
-['냉동기',()=>[['흡수식 1,2호기 화면',()=>setView('ch'),'F3'],['흡수식 4호기 화면',()=>setView('ch4'),'F4'],['터보냉동기 화면',()=>setView('tb'),'F6'],0,...(S.view==='tb'?[['운전 순서와 계통도',()=>tbTab('op')],['조작판넬',()=>tbTab('pan')],['시퀀스 회로',()=>tbTab('cir')],['이상·경보',()=>tbTab('flt')],['작업 순서',()=>tbTab('proc')],['입출력',()=>tbTab('io')],['한글 안내서',()=>tbTab('man')],['기준값',()=>tbTab('ref')]]:[['운전 순서와 계통도',()=>chTab('op')],['조작판넬',()=>chTab('pan')],['제어회로',()=>chTab('cir')],['건물 부하',()=>chTab('bld')],['펌프 조작',()=>chTab('kil')],['이상·경보',()=>chTab('flt')],['작업 순서',()=>chTab('proc')],['입출력, 선번호 찾기',()=>chTab('io')],['기준값',()=>chTab('ref')],...(desk?[0,['매뉴얼 원문 열기',()=>desk.page(1,S.chu||'u12')],['매뉴얼 파일 다시 고르기...',()=>desk.page(0,S.chu||'u12')]]:[])])]],
+['냉동기',()=>[['흡수식 1,2호기 화면',()=>setView('ch'),'F3'],['흡수식 4호기 화면',()=>setView('ch4'),'F4'],['터보냉동기 화면',()=>setView('tb'),'F6'],0,...(S.view==='tb'?[['운전 순서와 계통도',()=>tbTab('op')],['조작판넬',()=>tbTab('pan')],['시퀀스 회로',()=>tbTab('cir')],['펌프 조작',()=>tbTab('kil')],['이상·경보',()=>tbTab('flt')],['작업 순서',()=>tbTab('proc')],['입출력',()=>tbTab('io')],['한글 안내서',()=>tbTab('man')],['기준값',()=>tbTab('ref')]]:[['운전 순서와 계통도',()=>chTab('op')],['조작판넬',()=>chTab('pan')],['제어회로',()=>chTab('cir')],['건물 부하',()=>chTab('bld')],['펌프 조작',()=>chTab('kil')],['이상·경보',()=>chTab('flt')],['작업 순서',()=>chTab('proc')],['입출력, 선번호 찾기',()=>chTab('io')],['기준값',()=>chTab('ref')],...(desk?[0,['매뉴얼 원문 열기',()=>desk.page(1,S.chu||'u12')],['매뉴얼 파일 다시 고르기...',()=>desk.page(0,S.chu||'u12')]]:[])])]],
 ['도움말',()=>[['단축키와 마우스',help,'F1'],['업데이트 확인...',()=>Upd.open()],['이 프로그램에 대해',()=>modal(`<h2>시퀀스 배선 시험판</h2><p>버전 ${self.SEQ_VER?.version||'?'}${desk?'':' (웹)'}. 회로 계산은 이 기기 안에서만 하고 밖으로 보내는 자료는 없습니다.</p><p>냉동기 화면은 학습용입니다. 1,2호기는 World E&C WDA Series 매뉴얼(Ver. 2.0)을, 4호기는 LG전자 사용자 매뉴얼(MFL68929001)과 제어 도면(EAX69748334 Rev 04)을 정리했습니다. 터보냉동기는 LG전자 RCWFH 시리즈 영문 매뉴얼을 정리했습니다. 능력과 유량은 현장 명판 값입니다. 실제 설비를 만질 때는 매뉴얼 원문과 현장 도면을 먼저 확인하세요.</p>`)]]]];
 $('menu').innerHTML=MENU.map((m,i)=>`<button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false" data-i="${i}">${m[0]}</button>`).join('');
 let dropF=[],dropI=-1;
@@ -503,7 +506,7 @@ drop.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c!
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#drop,#menu'))hideDrop()},true);addEventListener('blur',hideDrop);
 function ctx(e){const q=loc(e),t=hitTerm(q),p=t?null:hitPart(q),w=t||p?null:hitWire(q);hideHov();
   if(t){const[i,n]=t.split('.');return showDrop([[`${esc(tName(t))} 설명`,()=>info(i,n)],['여기서 배선 시작',()=>{pend=t;draw()},'',run]],e.clientX,e.clientY)}
-  if(p){sel=isFree()&&!run?{part:p.id}:null;draw();return showDrop([['설명과 설정',()=>info(p.id)],['이 부품 배선만 보기',()=>{pick={id:p.id};setWf('part')},'W'],['이름 바꾸기',()=>{shT='set';info(p.id);$('shName')?.focus();$('shName')?.select()},'',!isFree()||run],['복제',()=>{sel={part:p.id};dupSel()},'Ctrl+D',!isFree()||run],['삭제',()=>{sel={part:p.id};removeSel()},'Delete',!isFree()||run]],e.clientX,e.clientY)}
+  if(p){sel=isFree()&&!run?{part:p.id}:null;draw();return showDrop([['설명과 설정',()=>info(p.id)],...(run?[focusOn()&&pick.id===p.id?['배선 전체를 색으로 보기',unfocus]:['이 부품 배선만 색으로, 나머지는 회색',()=>{S.wf='all';pick={id:p.id};paneKey='';draw();save()}]]:[]),['이 부품 배선만 보기'+(run?' (나머지 숨김)':''),()=>{pick={id:p.id};setWf('part')},'W'],['이름 바꾸기',()=>{shT='set';info(p.id);$('shName')?.focus();$('shName')?.select()},'',!isFree()||run],['복제',()=>{sel={part:p.id};dupSel()},'Ctrl+D',!isFree()||run],['삭제',()=>{sel={part:p.id};removeSel()},'Delete',!isFree()||run]],e.clientX,e.clientY)}
   if(w!=null){sel=run?null:{wire:w};draw();return showDrop([['전선 정보',()=>wireInfo(w)],['이 선번호만 보기',()=>{pick={net:numOf(doc.wires[w].a)};setWf('net')}],['삭제',()=>{sel={wire:w};removeSel()},'Delete',run],...(run?[]:[{h:`<h4>전선 색</h4><div class="sw"><button type="button" data-w="${w}" data-c="" title="자동" aria-label="자동">A</button>${Object.entries(CL).map(([k,c])=>`<button type="button" data-w="${w}" data-c="${k}" title="${c[1]}" aria-label="${c[1]}" style="background:${c[0]}"></button>`).join('')}</div>`}])],e.clientX,e.clientY)}
   showDrop([['전체 보기',()=>$('fit').click(),'0'],['작업 구역 넓히기',()=>growBoard(80),'',run],['작업 구역을 부품에 맞추기',()=>growBoard(0),'',run],['전선 모두 지우기',()=>$('clear').click(),'',run||!doc.wires.length],['회로 점검',()=>$('check').click(),'F7']],e.clientX,e.clientY)}
 /* 마우스를 올리면 이름, 선번호, 전압 */
@@ -544,7 +547,7 @@ function pcDraw(){if(!isPC())return;const k=[S.lt,S.les,S.slots.length,S.lt==='l
 PCQ.addEventListener('change',()=>{listK='';closeSheet();if(doc)draw()});
 addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey,k=e.key.length===1?e.key.toLowerCase():e.key,inp=e.target.matches?.('input:not([type=range]),textarea');
   const hit=f=>{e.preventDefault();hideDrop();f()};
-  if(k==='Escape'){if(drop.classList.contains('on'))return hideDrop();if(dlg.open)return;if(MC().on)return MC().key('esc');pend=sel=rub=null;inspect=false;if(tester){tester=false;probe=null}if(demo)return demoEnd();if(S.wf!=='all'&&!SH)S.wf='all',pick=null,paneKey='';if(SH&&e.target.dataset?.n)e.target.value=opt(part(SH.id),e.target.dataset.n);closeSheet();return draw()}
+  if(k==='Escape'){if(drop.classList.contains('on'))return hideDrop();if(dlg.open)return;if(MC().on)return MC().key('esc');pend=sel=rub=null;inspect=false;if(tester){tester=false;probe=null}if(demo)return demoEnd();if(S.wf!=='all'&&!SH)S.wf='all',pick=null,paneKey='';if(focusOn())pick=null,paneKey='';if(SH&&e.target.dataset?.n)e.target.value=opt(part(SH.id),e.target.dataset.n);closeSheet();return draw()}
   if(k==='F1')return hit(help);if(k==='F2')return hit(()=>setView('seq'));if(k==='F3')return hit(()=>setView('ch'));if(k==='F4'&&!e.altKey)return hit(()=>setView('ch4'));if(k==='F6')return hit(()=>setView('tb'));
   if(dlg.open)return;
   if(c&&k==='s')return hit(()=>fSave(e.shiftKey));if(c&&k==='o')return hit(fOpen);if(c&&k==='n')return hit(fNew);if(c&&k==='p'&&desk)return hit(fPdf);

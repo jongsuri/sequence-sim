@@ -12,16 +12,25 @@ const tbP=t=>{const S=TB_SAT;t=Math.max(S[0][0],Math.min(80,t));let i=1;while(i<
 
 const tbNew=()=>({phase:'stop',pt:0,t:0,mode:'loc',sv:7,load:.7,wb:26,cl:100,vmax:100,hgOn:true,dAuto:2,dStop:2,tm:{...TB_TM0},
   chi:24,cho:24,cwi:26,cwo:26,te:24,tc:25,pe:tbP(24),pc:tbP(25),pi:tbP(24.5),td:26,to:42,tb:30,tw:28,dp:0,u:0,us:0,vm:null,I:0,kw:0,q:0,qn:0,hg:0,fan:false,dif:0,
-  out:{CHP:0,CWP:0,OP:0,HT:1,CR:0,M1:0,M2:0,FAN:0,HGV:0,VO:0,VC:0},inn:{},f:{},ft:{},flowCh:0,flowCw:0,ilC:0,ilW:0,oilT:0,last:-9e9,auto:false,alarm:null,at:0,warn:'',msg:'',buz:false,sg:[],sgN:0,sx:0,log:[],hist:[],n:0,rh:0,cfg:{}});
+  out:{CHP:0,CWP:0,OP:0,HT:1,CR:0,M1:0,M2:0,FAN:0,HGV:0,VO:0,VC:0},inn:{},f:{},ft:{},flowCh:0,flowCw:0,ilC:0,ilW:0,oilT:0,last:-9e9,auto:false,alarm:null,at:0,warn:'',msg:'',buz:false,sg:[],sgN:0,sx:0,log:[],hist:[],n:0,rh:0,cfg:{},
+  kill:{},force:{},prot:2,kl:'',km:'off',k0:null,dry:0});
 const tbLog=(s,t,b)=>{s.log.unshift([s.t,t,b?1:0]);if(s.log.length>80)s.log.pop()};
 const tbSet=(s,k,v,n)=>{v=v?1:0;if(s.out[k]===v)return;s.out[k]=v;if(n)tbLog(s,n+(v?' 켜짐':' 꺼짐'))};
 const tbTo=(s,p)=>{s.phase=p;s.pt=0};
 const TB_ON=['vdel','run'];           /* 압축기가 돌며 냉방하는 단계 */
 const tbComp=s=>!!(s.out.M1&&!s.f.power);
+/* 펌프 강제 정지(kill)와 강제 투입(force). 제어반 신호(out)와 실제로 도는 것(tbRun)이 달라진다.
+   prot: 2 보호 신호 정상, 1 펌프 접점이 붙은 채 고장, 0 차압스위치와 유압 센서까지 고장 */
+const TB_KO={chp:'CHP',cwp:'CWP',op:'OP',ct:'FAN'},TB_KN={chp:'냉수펌프',cwp:'냉각수펌프',op:'유압펌프',ct:'냉각탑 팬'};
+const tbRun=(s,k)=>!!((s.out[TB_KO[k]]||s.force[k])&&!s.kill[k]);
+function tbHand(s,k,v){const was=s.kill[k]?'off':s.force[k]?'on':'auto';if(v===was)return;delete s.kill[k];delete s.force[k];
+  if(v==='auto')return tbLog(s,TB_KN[k]+' 자동으로 되돌림');
+  s[v==='off'?'kill':'force'][k]=true;s.km=v;s.kl=k;s.dry=0;s.k0={run:tbComp(s),t:s.t,cho:s.cho,cwi:s.cwi,pe:s.pe,pc:s.pc,u:s.u,I:s.I,tb:s.tb,to:s.to};tbLog(s,TB_KN[k]+(v==='off'?' 강제 정지':' 강제 투입'),1)}
 
 /* 디지털 입력 (매뉴얼 48쪽). 접점이 닫히면 1 */
 function tbIn(s){const f=s.f,o=s.out;return{
-  CHI:s.ilC>=1&&!f.chp,CWI:s.ilW>=1&&!f.cwp,CHF:s.flowCh>=1,CWF:s.flowCw>=1,OPOL:f.opol,VCS:s.u<=1&&!f.vane,PWR:!f.power,M2:!!s.out.M2&&!f.d2m,STA:f.starter,PCS:s.pc>=TB_LIM.pc||f.condS,TES:f.evapS,BRG:false,WND:f.windS,REM:s.mode==='rem'}}
+  CHI:(s.ilC>=1||s.prot<2&&!!s.kill.chp&&!!o.CHP)&&!f.chp,CWI:(s.ilW>=1||s.prot<2&&!!s.kill.cwp&&!!o.CWP)&&!f.cwp,
+  CHF:(s.flowCh>=1||s.prot<1&&!!s.kill.chp&&!!o.CHP)&&!f.chf,CWF:(s.flowCw>=1||s.prot<1&&!!s.kill.cwp&&!!o.CWP)&&!f.cwf,OPOL:f.opol,VCS:s.u<=1&&!f.vane,PWR:!f.power,M2:!!s.out.M2&&!f.d2m,STA:f.starter,PCS:s.pc>=TB_LIM.pc||f.condS,TES:f.evapS,BRG:false,WND:f.windS,REM:s.mode==='rem'}}
 
 function tbStart(s){if(s.phase!=='stop')return s.phase==='idle'?'자동 대기 중입니다. 냉수 온도가 오르면 스스로 켜집니다.':'이미 운전 중입니다.';if(s.alarm)return'알람을 먼저 리셋하세요.';s.auto=false;s.warn='';tbLog(s,'운전 버튼 (1.5초 이상 누름)');tbTo(s,'chw');return''}
 function tbStop(s){if(s.phase==='stop')return'이미 멈춰 있습니다.';if(['vclose','coast'].includes(s.phase)&&!s.auto)return'정지 순서가 진행 중입니다.';tbLog(s,'정지 버튼');s.auto=false;
@@ -30,12 +39,12 @@ function tbStop(s){if(s.phase==='stop')return'이미 멈춰 있습니다.';if(['
 function tbCoast(s,quick){tbSet(s,'CR',0,'CR (투입 릴레이)');tbSet(s,'M1',0,'주 진공접촉기');tbSet(s,'M2',0,'2M (기동 완료)');s.oilT=0;tbTo(s,'coast');if(quick)s.pt=s.tm.cwOff}
 function tbTrip(s,id){if(s.alarm)return;s.alarm=id;s.at=s.t;s.buz=true;s.warn='';s.auto=false;const F=TB_FAULT.find(f=>f.id===id);tbLog(s,'이상 정지: '+F.n,1);if(s.phase!=='stop'&&s.phase!=='coast')tbCoast(s)}
 /* 원인이 남아 있으면 리셋되지 않는다 */
-function tbBad(s,id){const L=TB_LIM,x=tbIn(s),f=s.f;return!!({chp:f.chp,chf:f.chf,cwp:f.cwp,cwf:f.cwf,opol:f.opol,oildp:f.oildp,oilhi:s.to>=L.toH||f.oilhi,start:f.start,d2m:f.d2m,starter:f.starter,power:f.power,volt:f.volt,condP:s.pc>=L.pc||f.condP,evapP:f.evapP,evapS:f.evapS,cho:s.cho<L.cho||f.cho,disT:s.td>=L.td||f.disT,wind:s.tw>=L.tm||f.wind,bear:s.tb>=L.tb||f.bear,surge:f.surge,sensor:f.sensor,comm:f.comm}[id])}
+function tbBad(s,id){const L=TB_LIM,x=tbIn(s),f=s.f;const K=s.kill;return!!({chp:f.chp||K.chp,chf:f.chf||K.chp,cwp:f.cwp||K.cwp,cwf:f.cwf||K.cwp,opol:f.opol,oildp:f.oildp||K.op,oilhi:s.to>=L.toH||f.oilhi,start:f.start,d2m:f.d2m,starter:f.starter,power:f.power,volt:f.volt,condP:s.pc>=L.pc||f.condP,evapP:f.evapP,evapS:f.evapS,cho:s.cho<L.cho||f.cho,disT:s.td>=L.td||f.disT,wind:s.tw>=L.tm||f.wind,bear:s.tb>=L.tb||f.bear||K.op,surge:f.surge,sensor:f.sensor,comm:f.comm}[id])}
 function tbReset(s){if(!s.alarm)return'';if(s.phase!=='stop')return'정지 순서가 끝난 뒤 리셋하세요.';if(tbBad(s,s.alarm))return'원인이 남아 있어 리셋되지 않습니다. 먼저 고치세요.';tbLog(s,'알람 리셋');s.alarm=null;s.buz=false;return''}
 /* 이상을 만들거나 고친다 */
 function tbFault(s,id){if(s.f[id]){delete s.f[id];tbLog(s,'고침: '+(TB_FAULT.find(f=>f.id===id)?.n||id));if(id===s.alarm||!Object.keys(s.f).length)s.warn=''}else{s.f[id]=true;s.ft[id]=s.t;tbLog(s,'이상 발생: '+(TB_FAULT.find(f=>f.id===id)?.n||id),1)}}
 /* 정상 운전 상태로 바로 가기 */
-function tbJump(s){const k=['sv','load','wb','cl','vmax','hgOn','dAuto','dStop','tm','mode'],keep=Object.fromEntries(k.map(i=>[i,s[i]])),t=s.t;Object.assign(s,tbNew(),keep,{t});const L=Math.max(.15,Math.min(1.05,s.load));
+function tbJump(s){const k=['sv','load','wb','cl','vmax','hgOn','dAuto','dStop','tm','mode','prot'],keep=Object.fromEntries(k.map(i=>[i,s[i]])),t=s.t;Object.assign(s,tbNew(),keep,{t});const L=Math.max(.15,Math.min(1.05,s.load));
   Object.assign(s,{cho:s.sv,chi:s.sv+7*L,cwi:s.wb+3+2*L,te:s.sv-2*L,ilC:1,ilW:1,flowCh:1,flowCw:1,dp:1.9,to:50,tb:58,tw:55,q:L,qn:L,last:t-1900,fan:true,n:1});s.cwi=Math.min(s.cwi,40-6.5*L);s.cwo=s.cwi+5*L;s.tc=s.cwo+1.5*L;s.td=s.tc+7;s.pe=tbP(s.te);s.pc=tbP(s.tc);s.u=s.us=s.sx=tbInvU(s,L);s.q=s.qn;s.kw=TB_NP.pin*(.17+.83*L*Math.max(.3,(s.tc-s.te)/33.5));s.I=s.kw/(Math.sqrt(3)*6.6*(.55+.363*Math.min(1,s.kw/240)));
   Object.assign(s.out,{CHP:1,CWP:1,OP:1,HT:0,CR:1,M1:1,M2:1});s.inn=tbIn(s);s.oilT=s.tm.oilOn;s.phase='run';s.pt=600;tbLog(s,'정상 운전 상태로 시작')}
 
@@ -47,10 +56,11 @@ const tbMv=(a,b,T,dt)=>a+(b-a)*(1-Math.exp(-dt/T));
 function tbTick(s,dt){
   const f=s.f,o=s.out,T=s.tm,L=TB_LIM;s.t+=dt;s.pt+=dt;
   /* 펌프와 유량. 인터록은 1초, 차압스위치는 3초 뒤 붙는다 */
-  s.ilC=o.CHP&&!f.chp?Math.min(1,s.ilC+dt):0;s.ilW=o.CWP&&!f.cwp?Math.min(1,s.ilW+dt):0;
+  s.ilC=tbRun(s,'chp')&&!f.chp?Math.min(1,s.ilC+dt):0;s.ilW=tbRun(s,'cwp')&&!f.cwp?Math.min(1,s.ilW+dt):0;
   const fl=(v,on)=>on?Math.min(1,v+dt/3):Math.max(0,v-dt/T.flow);s.flowCh=fl(s.flowCh,s.ilC>=1&&!f.chf);s.flowCw=fl(s.flowCw,s.ilW>=1&&!f.cwf);
   /* 유압 */
-  const op=o.OP&&!f.opol&&!f.power0;s.dp=tbMv(s.dp,op?(f.oildp?.62:1.9-.004*Math.max(0,s.to-50)):0,op?3:2,dt);
+  const op=tbRun(s,'op')&&!f.opol&&!f.power0;s.dpA=tbMv(s.dpA??s.dp,op?(f.oildp?.62:1.9-.004*Math.max(0,s.to-50)):0,op?3:2,dt);if(!(s.kill.op&&s.prot<1))s.dp=s.dpA;/* 센서까지 고장이면 화면 값이 멎는다 */
+  const dry=tbComp(s)&&s.dpA<.3;if(dry)s.dry+=dt;
   const x=s.inn=tbIn(s),flowOk=x.CHI&&x.CHF&&x.CWI&&x.CWF;
 
   /* ---------- 순서 제어 (매뉴얼 68~70쪽) ---------- */
@@ -103,8 +113,8 @@ function tbTick(s,dt){
   s.te=tbMv(s.te,comp?Math.max(-20,ta):s.cho,comp?25:240,dt);
   const h=(s.q*TB_NP.kw+s.kw)/1659;
   /* 냉각탑 팬은 냉각수 입구 30℃에서 돌고 26℃에서 멈춘다고 가정 */
-  if(o.CWP){if(s.cwi>=30)s.fan=true;if(s.cwi<=26)s.fan=false;if(f.tower)s.fan=false}else s.fan=false;o.FAN=s.fan?1:0;
-  if(F2){s.cwi=tbMv(s.cwi,s.wb+(s.fan?3:f.tower?9:7)+2*h*(s.fan?1:2.2),s.fan?240:360,dt);s.cwo=tbMv(s.cwo,s.cwi+5*h,18,dt)}else{s.cwi=tbMv(s.cwi,am,7000,dt);s.cwo=comp?tbMv(s.cwo,s.tc,30,dt):tbMv(s.cwo,am,6000,dt)}
+  if(o.CWP){if(s.cwi>=30)s.fan=true;if(s.cwi<=26)s.fan=false;if(f.tower)s.fan=false}else s.fan=false;o.FAN=s.fan?1:0;const fn=tbRun(s,'ct')&&!f.tower;
+  if(F2){s.cwi=tbMv(s.cwi,s.wb+(fn?3:f.tower||s.kill.ct?9:7)+2*h*(fn?1:2.2),fn?240:360,dt);s.cwo=tbMv(s.cwo,s.cwi+5*h,18,dt)}else{s.cwi=tbMv(s.cwi,am,7000,dt);s.cwo=comp?tbMv(s.cwo,s.tc,30,dt):tbMv(s.cwo,am,6000,dt)}
   const fo=(f.scale?5:0);s.tc=tbMv(s.tc,comp?(F2?s.cwo+1.5*h+fo*Math.max(.35,h):s.tc+16):Math.max(s.te+.5,F2?s.cwo:s.te+.5),comp?(F2?22:40):150,dt);
   /* 직접 만든 압력 이상은 예방 제어가 버티지 못할 만큼 빠르게 번진다 */
   const jump=k=>f[k]&&comp?Math.min(6,(s.t-s.ft[k])/10):0,pe=Math.max(0,tbP(s.te)-jump('evapP')),pc=tbP(s.tc)+(f.air?1.1:0)+jump('condP');s.pe=tbMv(s.pe,pe,4,dt);s.pc=tbMv(s.pc,pc,4,dt);s.pi=Math.sqrt((s.pe+1.033)*(s.pc+1.033))-1.033;
@@ -112,7 +122,7 @@ function tbTick(s,dt){
   const cool=Math.max(0,Math.min(1,(s.pc-s.pe)/2.5))*(f.drier?.35:1),ir=s.I/TB_NP.ir;
   s.td=tbMv(s.td,comp?s.tc+6+3*(1-s.q)+(f.disT?32:0)+(sur?14:0):s.tc,comp?60:400,dt);
   s.tw=tbMv(s.tw,comp?s.te+20+34*ir*ir*Math.max(.8,1)/Math.max(.25,cool)*(s.phase==='cr'?.3:1)+8+(f.wind?48:0):Math.max(30,s.te),comp?240:900,dt);
-  s.tb=tbMv(s.tb,comp?s.to+9+3*s.q+(f.bear?34:0):s.to-6,comp?180:600,dt);
+  s.tb=tbMv(s.tb,comp?s.to+9+3*s.q+(f.bear?34:0)+(dry?90:0):s.to-6,dry?60:comp?180:600,dt);
   if(!f.htr){if(s.to<=40)o.HT=1;if(s.to>=45||o.CR)o.HT=0}else o.HT=0;if(f.oilhi)o.HT=1;
   s.to=tbMv(s.to,comp?52+6*(1-cool)+(f.oilhi?32:0):o.HT?60:am,comp?300:f.oillo?500:o.HT?2400:9000,dt);if(f.oillo&&s.to>28)s.to=tbMv(s.to,24,120,dt);
   if(comp)s.rh+=dt/3600;
@@ -128,7 +138,7 @@ function tbTick(s,dt){
   /* 자동 정지: 설정보다 2℃ 낮아지면 멈추고 기다린다 */
   if(s.phase==='run'&&!s.alarm&&s.vm==null&&s.pt>60&&s.cho<=s.sv-s.dStop){tbLog(s,`냉수 ${s.cho.toFixed(1)}℃, 자동 정지`);s.auto=true;tbTo(s,'vclose')}
   s.warn=s.alarm?'':w||lim;
-  const H=s.hist,l=H[H.length-1];if(!l||s.t-l[0]>=10){H.push([s.t,s.cho,s.u,s.I/TB_NP.ir*100,s.pc,s.pe,s.chi]);if(H.length>720)H.shift()}}
+  const H=s.hist,l=H[H.length-1];if(!l||s.t-l[0]>=10){H.push([s.t,s.cho,s.u,s.I/TB_NP.ir*100,s.pc,s.pe,s.chi,s.tb]);if(H.length>720)H.shift()}}
 
 /* 기동 조건 (매뉴얼 68쪽 그림 55): 네 가지가 모두 맞아야 CR이 붙는다. [이름, 지금 맞는가, 기다리는 이유, 값] */
 function tbReady(s){const x=tbIn(s),r=Math.max(0,s.tm.anti-(s.t-s.last)),mm=t=>`${Math.floor(t/60)}분 ${Math.floor(t%60)}초`;return[

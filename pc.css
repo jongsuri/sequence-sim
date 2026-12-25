@@ -38,4 +38,4 @@ header{padding:4px 10px;gap:12px}h1{font-size:calc(15px*var(--fz,1));margin:0}
 .fl0>button{min-height:38px}
 #tip{font-size:calc(14px*var(--fz,1));padding:7px 11px}
 }
-@media(min-width:1100px){#cfg{line-height:34px;min-height:34px;order:9;margin-left:0}#view{order:0}#mode{order:8}#wf button{min-height:34px}.sbs button{min-height:32px}.sty button{min-height:36px}.sht button{min-height:34px}}
+@media(min-width:1100px){#cfg{line-height:34px;min-height:34px;margin-left:0}#hb{order:9}#snd{min-height:34px}#view{order:0}#mode{order:8}#wf button{min-height:34px}.sbs button{min-height:32px}.sty button{min-height:36px}.sht button{min-height:34px}}

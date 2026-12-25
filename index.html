@@ -49,7 +49,7 @@ h1{font-size:calc(17px*var(--fz,1));font-weight:700;margin:0 8px 0 0;white-space
   <h1>시퀀스 배선 시험판</h1>
   <div id="menu" role="menubar"></div>
   <nav id="view" aria-label="화면"><button id="vSeq" type="button" aria-pressed="true" data-tip="차단기, 릴레이, 모터를 배선하고 돌려 보는 화면입니다.">시퀀스 배선</button><button id="vCh" type="button" aria-pressed="false" data-tip="1,2호기(현대공조) 매뉴얼로 만든 흡수식 냉온수기 화면입니다. 계통도, 운전 순서, 제어회로, 이상 조치, 작업 순서가 있습니다.">흡수식 1,2호기</button><button id="vCh4" type="button" aria-pressed="false" data-tip="4호기(LG전자) 매뉴얼과 제어 도면으로 만든 화면입니다. 1,2호기와 값과 설정을 따로 저장합니다.">흡수식 4호기</button><button id="vTb" type="button" aria-pressed="false" data-tip="LG전자 2단 압축 터보냉동기(RCWFH) 화면입니다. 기동·정지 시퀀스, 6600V 기동반, 이상 조치, 한글 안내서가 있습니다.">터보냉동기</button></nav>
-  <button id="cfg" type="button" aria-label="글자 크기와 화면 설정" data-tip="전체 글자 크기, 화면 색, 부품 모습을 바꿉니다."><span style="font-size:14px">가</span><span style="font-size:20px">가</span></button>
+  <div id="hb"><button id="snd" type="button" aria-pressed="true" aria-label="부저 소리" data-tip="부저 소리를 켜고 끕니다. 음량은 가가 단추를 눌러 바꿉니다."><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500H8L13 5V19L8 14.500H4Z" fill="currentColor"/><path class="s1" d="M16.500 9Q18.500 12 16.500 15M19 6.500Q22.500 12 19 17.500"/><path class="s0" d="M17 9.500L22 14.500M22 9.500L17 14.500"/></svg></button><button id="cfg" type="button" aria-label="글자 크기와 화면 설정" data-tip="전체 글자 크기, 화면 색, 부품 모습, 부저 음량을 바꿉니다."><span style="font-size:14px">가</span><span style="font-size:20px">가</span></button></div>
   <button id="lesson" type="button" data-tip="연습 회로 27개와 자유 작업대를 고릅니다."><span></span></button>
   <div class="seg" id="mode" role="group" aria-label="연습 방식"><button id="mGuide" type="button" data-tip="다음에 이을 두 단자를 주황색으로 알려 줍니다.">연습</button><button id="mTest" type="button" data-tip="안내 없이 도면만 보고 배선합니다. 오답, 힌트, 걸린 시간으로 점수가 나옵니다.">훈련</button></div>
   <button id="add" type="button" data-tip="차단기, 마그네트, 타이머, 센서, 모터 같은 부품을 작업대에 놓습니다." hidden>부품 추가</button>
@@ -152,6 +152,8 @@ dialog p{font-size:calc(15px*var(--fz,1));color:var(--dim);margin:0 0 14px}
 textarea{width:100%;height:84px;background:var(--soft);padding:10px;font-size:calc(16px*var(--fz,1))}
 </style>
 <style>
+#hb{flex:none;display:flex;gap:6px}#snd{flex:none;background:var(--bar2);color:var(--barink);padding:0 10px;display:flex;align-items:center;justify-content:center}#snd .s0,#snd[aria-pressed=false] .s1{display:none}#snd[aria-pressed=false] .s0{display:inline}#snd[aria-pressed=false]{color:var(--dim)}#snd.rg{background:var(--hot);color:var(--on)}
+.vol{display:flex;align-items:center;gap:12px;margin:10px 0 0}.vol input{flex:1;max-width:320px}.vol output{min-width:52px;font-weight:700}
 #cfg{flex:none;background:var(--bar2);color:var(--barink);padding:0 12px;font-weight:700;display:flex;align-items:baseline;justify-content:center;gap:1px;line-height:44px}
 #wf{position:absolute;left:8px;bottom:8px;display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--paper)}
 #wf button{border-radius:0;background:none;padding:0 11px;font-size:calc(13px*var(--fz,1));min-height:40px;white-space:nowrap}#wf button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
@@ -172,7 +174,7 @@ textarea{width:100%;height:84px;background:var(--soft);padding:10px;font-size:ca
 .sgo{display:flex;flex-wrap:wrap;gap:6px}.sgo button{background:var(--soft);padding:0 13px;font-size:calc(15px*var(--fz,1))}.sgo button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}.set.many{flex-wrap:wrap}.set.many>span{flex:1 0 100%}.set .nm{width:120px;text-align:left}
 .lead{font-size:calc(16px*var(--fz,1));font-weight:500}
 .fzr{display:flex;align-items:center;gap:10px;margin:0 0 10px}.fzr button{background:var(--soft);width:64px;font-weight:700}.fzr b{min-width:80px;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}
-@media(max-width:699px){#view{flex:1 1 calc(100% - 66px)!important}#view button{padding:0 2px;font-size:min(calc(16px*var(--fz,1)),3.7vw)}#cfg{line-height:40px;min-height:40px}#wf button{padding:0 9px}}
+@media(max-width:699px){#view{flex:1 1 calc(100% - 66px)!important}#view button{padding:0 2px;font-size:min(calc(16px*var(--fz,1)),3.7vw)}#hb{flex-direction:column;gap:4px}#cfg,#snd{line-height:38px;min-height:38px}#wf button{padding:0 9px}}
 </style>
 <aside id="sheet" aria-label="부품 설명" hidden></aside>
 <div id="tip" role="tooltip" hidden></div>
@@ -180,6 +182,7 @@ textarea{width:100%;height:84px;background:var(--soft);padding:10px;font-size:ca
 <dialog id="dlg"><div id="dbody"></div><button class="close" id="dclose" type="button">닫기</button></dialog>
 <link rel="stylesheet" href="pc.css">
 <script src="engine.js"></script>
+<script src="sound.js"></script>
 <script src="chiller-data.js"></script>
 <script src="chiller-sim.js"></script>
 <script src="chiller-vac.js"></script>

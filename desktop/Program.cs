@@ -122,6 +122,8 @@ window.desk={save:a=>c('save',a),open:()=>c('open'),pdf:a=>c('pdf',a),shot:a=>c(
             }
             catch (Exception ex) { MessageBox.Show(this, "화면을 열지 못했습니다.\n" + ex.Message, Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Error); Close(); return; }
             var c = web.CoreWebView2;
+            // 창을 내리면 부저 소리도 멈춘다
+            Resize += (a, b) => c.IsMuted = WindowState == FormWindowState.Minimized;
             var s = c.Settings;
             s.AreDevToolsEnabled = false; s.AreBrowserAcceleratorKeysEnabled = false; s.IsStatusBarEnabled = false; s.IsZoomControlEnabled = false;
             s.IsGeneralAutofillEnabled = false; s.IsPasswordAutosaveEnabled = false; s.AreHostObjectsAllowed = false;

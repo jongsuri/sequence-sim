@@ -29,6 +29,7 @@
 ## 구성
 
 - `index.html`, `*.js`, `*.css`, `real/`: 화면. 터보냉동기는 `turbo*.js`, 흡수식은 `chiller*.js`, 조작판넬은 `panel.js`
+- `parts*.js`: 부품. `lessons*.js`: 연습 회로. 새 부품은 `parts3.js`의 `def`, 새 회로는 `lessons3.js`의 `L3`로 넣습니다.
 - `desktop/`: 설치용 창(WebView2), 업데이트, 설치 파일 스크립트
 
 ## 가정한 값

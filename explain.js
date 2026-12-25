@@ -9,7 +9,7 @@ function demoAct(doc,st,cmd){let wait=0;const rel=[];
     else if(m=c.match(/^@(\w+)=(-?[\d.]+)$/))st._env[m[1]]=+m[2];
     else if(m=c.match(/^([+\-!])(.+)$/)){st[m[2]].on=m[1]!=='-';if(m[1]==='!')rel.push(m[2])}
     else if(m=c.match(/^(.+)\.(\w+)=(.+)$/))(P(m[1]).o??={})[m[2]]=isNaN(m[3])?m[3]:+m[3];
-    else if(m=c.match(/^(.+)=(-?\d)$/)){const p=P(m[1]),s=st[p.id];if(p.type==='ss3')s.pos=+m[2];else if(p.type==='photo')s.obj=!!+m[2];else s.on=!!+m[2]}
+    else if(m=c.match(/^(.+)=(-?\d)$/)){const p=P(m[1]),s=st[p.id];if(p.type==='ss3'||typ(p).posn)s.pos=+m[2];else if(p.type==='photo'||typ(p).obj)s.obj=!!+m[2];else{s.on=!!+m[2];if(s.trip){s.trip=0;s.h=0}}}
     else if(m=c.match(/^(.+):([\d.]+)$/))st[m[1]].v=+m[2];
     else if(m=c.match(/^#(.+)$/)){st[m[1]].trip=0;st[m[1]].h=st[m[1]].ov=st[m[1]].pl=0}}
   return{wait,rel}}
@@ -20,7 +20,7 @@ function litOf(p,st,r,i){const s=st[p.id]||{},t=typ(p);if(i!=null)return(r?.load
 function demoOk(doc,st,r,exp){const bad=[];for(const e of(exp||'').split(' ').filter(Boolean)){const n=e[0]==='!',[id,sub]=e.replace('!','').split('.'),p=doc.parts.find(p=>p.id===id);let v;
     if(sub==='t')v=!!st[id].trip;else if(sub==='d')v=!!st[id].done;else if(sub==='+')v=st[id].dir>0&&st[id].spd>.05;else if(sub==='-')v=st[id].dir<0&&st[id].spd>.05;else if(sub){const i=typ(p).loads(p,{}).findIndex(l=>l[0]===sub);v=litOf(p,st,r,i)}else v=litOf(p,st,r);if(v===n)bad.push(e)}return bad}
 
-function cSay(p,c){const n=p.id,k=c.k,t=p.type,b=k==='b';
+function cSay(p,c){const n=p.id,k=c.k,t=p.type,b=k==='b';if(c.say)return n+' '+c.say;
   if(c.tm)return b?`${n} 설정시간이 되기 전`:t==='toff'?`${n} 켜진 뒤, 꺼져도 설정시간 동안`:t==='flk'?`${n} ON 구간`:`${n} 설정시간이 지난 뒤`;
   if(c.pb||t==='foot')return t==='ems'?`${n} 풀려 있음`:b?`${n} 안 누름`:`${n} 누름`;
   if(t==='ss')return`${n} 오른쪽`;if(t==='ss3')return`${n} ${c.a==='13'?'수동':'자동'}`;if(t==='sw3')return`${n} ${b?'1쪽':'3쪽'}`;
@@ -30,14 +30,15 @@ function cSay(p,c){const n=p.id,k=c.k,t=p.type,b=k==='b';
   return b?`${n} 떨어져 있음`:`${n} 붙어 있음`}
 function condOf(parts,nets){
   const nt={},U=uf();for(const n in nets){U.f(n);for(const t of nets[n])nt[t]=n}
-  for(const p of parts)if(p.type==='tb'||p.type==='fuse'||p.type==='am'||(typ(p).poles&&opt(p,'src')==='off'))for(const c of ctOf(p)){const a=nt[p.id+'.'+c.a],b=nt[p.id+'.'+c.b];if(a&&b)U.u(b,a)}
+  for(const p of parts)for(const c of ctOf(p))if(thru(p,c)){const a=nt[p.id+'.'+c.a],b=nt[p.id+'.'+c.b];if(a&&b)U.u(b,a)}
   const ph={};for(const p of parts)if(typ(p).poles&&opt(p,'src')!=='off')for(const h of typ(p).poles)for(const s of'12'){const n=nt[`${p.id}.${s}${h}`];if(n)ph[U.f(n)]=h}
+  const lo=new Set(['N']);for(const[p,t,l,z]of rails2(parts)){const n=nt[p.id+'.'+t];if(n)ph[U.f(n)]??=l;if(z)lo.add(l)}
   const E=[],out=[];for(const p of parts)if(!typ(p).poles)for(const c of ctOf(p))if(c.k==='a'||c.k==='b'){const a=nt[p.id+'.'+c.a],b=nt[p.id+'.'+c.b];if(a&&b&&U.f(a)!==U.f(b))E.push({p,c,a:U.f(a),b:U.f(b)})}
   /* 한쪽 끝에서 전원까지 접점만 지나는 길 */
   const paths=(from,stop)=>{const R=[];const go=(n,way,seen)=>{if(R.length>=8||way.length>9)return;if(way.length&&ph[n]||!way.length&&stop(n)){if(stop(n))R.push(way);return}
       for(const e of E){if(e.a!==n&&e.b!==n||way.includes(e))continue;const m=e.a===n?e.b:e.a;if(seen.has(m))continue;go(m,[e,...way],new Set([...seen,m]))}};go(from,[],new Set([from]));
     return R.filter(w=>!R.some(q=>q!==w&&q.every(e=>w.includes(e))&&q.length<w.length)).sort((a,b)=>a.length-b.length)};
-  const isN=n=>ph[n]==='N',isL=n=>ph[n]&&ph[n]!=='N';
+  const isN=n=>lo.has(ph[n]),isL=n=>ph[n]&&!lo.has(ph[n]);
   for(const p of parts){const t=typ(p);if(!t.loads||t.meter||t.main?.includes('U'))continue;
     t.loads(p,{}).forEach((l,i)=>{const a0=nt[p.id+'.'+l[0]],b0=nt[p.id+'.'+l[1]];if(!a0||!b0)return;let a=U.f(a0),b=U.f(b0);if(isN(a)||(!isN(b)&&isL(b)))[a,b]=[b,a];
       const hot=paths(a,isL),neu=isN(b)?[[]]:paths(b,n=>ph[n]);if(!hot.length||!neu.length)return out.push({p,i,term:l[0],paths:[]});

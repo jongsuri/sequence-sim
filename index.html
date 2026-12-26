@@ -32,7 +32,8 @@ h1{font-size:calc(17px*var(--fz,1));font-weight:700;margin:0 8px 0 0;white-space
 .seg button{background:none;padding:0 13px;color:var(--bardim)}
 .seg button[aria-pressed=true]{background:var(--barink);color:#17191a;font-weight:700}
 #add{margin-left:auto;background:var(--barink);color:#17191a;font-weight:700;padding:0 14px;white-space:nowrap;flex:none}
-#guide{grid-area:guide;background:var(--paper);display:flex;align-items:center;gap:10px;padding:6px 12px;min-height:58px;border-bottom:1px solid var(--line)}
+#gw{grid-area:guide;min-width:0}#md{display:flex;gap:6px;padding:6px 8px;background:var(--bar2)}#md button{flex:1;background:var(--bar);color:var(--barink);font-size:calc(16px*var(--fz,1));font-weight:500;padding:0 6px;min-height:44px;white-space:nowrap}#md button[aria-pressed=true]{background:var(--go);color:var(--on);font-weight:700}
+#guide{background:var(--paper);display:flex;align-items:center;gap:10px;padding:6px 12px;min-height:58px;border-bottom:1px solid var(--line)}
 #guide p{margin:0;flex:1;font-size:calc(15px*var(--fz,1));line-height:1.35}#guide small{display:block;font-size:calc(14px*var(--fz,1));color:var(--dim)}
 #guide.err{background:var(--hot);color:var(--on)}
 #guide.done{background:var(--ink);color:var(--paper)}
@@ -50,11 +51,12 @@ h1{font-size:calc(17px*var(--fz,1));font-weight:700;margin:0 8px 0 0;white-space
   <div id="menu" role="menubar"></div>
   <nav id="view" aria-label="화면"><button id="vSeq" type="button" aria-pressed="true" data-tip="차단기, 릴레이, 모터를 배선하고 돌려 보는 화면입니다.">시퀀스 배선</button><button id="vCh" type="button" aria-pressed="false" data-tip="1,2호기(현대공조) 매뉴얼로 만든 흡수식 냉온수기 화면입니다. 계통도, 운전 순서, 제어회로, 이상 조치, 작업 순서가 있습니다.">흡수식 1,2호기</button><button id="vCh4" type="button" aria-pressed="false" data-tip="4호기(LG전자) 매뉴얼과 제어 도면으로 만든 화면입니다. 1,2호기와 값과 설정을 따로 저장합니다.">흡수식 4호기</button><button id="vTb" type="button" aria-pressed="false" data-tip="LG전자 2단 압축 터보냉동기(RCWFH) 화면입니다. 기동·정지 시퀀스, 6600V 기동반, 이상 조치, 한글 안내서가 있습니다.">터보냉동기</button></nav>
   <div id="hb"><button id="snd" type="button" aria-pressed="true" aria-label="부저 소리" data-tip="부저 소리를 켜고 끕니다. 음량은 가가 단추를 눌러 바꿉니다."><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500H8L13 5V19L8 14.500H4Z" fill="currentColor"/><path class="s1" d="M16.500 9Q18.500 12 16.500 15M19 6.500Q22.500 12 19 17.500"/><path class="s0" d="M17 9.500L22 14.500M22 9.500L17 14.500"/></svg></button><button id="cfg" type="button" aria-label="글자 크기와 화면 설정" data-tip="전체 글자 크기, 화면 색, 부품 모습, 부저 음량을 바꿉니다."><span style="font-size:14px">가</span><span style="font-size:20px">가</span></button></div>
-  <button id="lesson" type="button" data-tip="연습 회로 27개와 자유 작업대를 고릅니다."><span></span></button>
+  <button id="lesson" type="button" data-tip="연습 회로와 자유 작업대를 고릅니다."><span></span></button>
   <div class="seg" id="mode" role="group" aria-label="연습 방식"><button id="mGuide" type="button" data-tip="다음에 이을 두 단자를 주황색으로 알려 줍니다.">연습</button><button id="mTest" type="button" data-tip="안내 없이 도면만 보고 배선합니다. 오답, 힌트, 걸린 시간으로 점수가 나옵니다.">훈련</button></div>
   <button id="add" type="button" data-tip="차단기, 마그네트, 타이머, 센서, 모터 같은 부품을 작업대에 놓습니다." hidden>부품 추가</button>
 </header>
-<div id="guide" role="status" aria-live="polite"><output id="mv" hidden></output><p id="msg"></p><button id="act" type="button" hidden></button></div>
+<div id="gw"><div id="md" role="group" aria-label="화면 방식"><button type="button" data-m="wire" data-tip="전원을 끄고 부품을 놓고 전선을 잇습니다.">배선 작업</button><button type="button" data-m="run" data-tip="전원을 넣고 차단기와 버튼을 눌러 회로를 움직여 봅니다.">작동 시험</button><button type="button" data-m="trace" data-tip="부품을 누르면 그 부품에 이어진 전선만 보입니다. 푸시버튼이나 차단기를 눌러도 회로는 움직이지 않습니다.">배선 확인</button></div>
+<div id="guide" role="status" aria-live="polite"><output id="mv" hidden></output><p id="msg"></p><button id="act" type="button" hidden></button></div></div>
 <div id="prog"><i></i></div>
 
 <style>
@@ -73,7 +75,7 @@ h1{font-size:calc(17px*var(--fz,1));font-weight:700;margin:0 8px 0 0;white-space
 </style>
 <div id="benchBox">
   <svg id="bench" role="img" aria-label="실배선 작업대"><g id="cam"><g id="gBd"></g><g id="gP"></g><g id="gW"></g><g id="gO"></g></g></svg>
-  <div id="wf" role="group" aria-label="보이는 배선"><button type="button" data-w="all" data-tip="모든 전선을 보여 줍니다.">전체 배선</button><button type="button" data-w="part" data-tip="부품을 누르면 그 부품에 물린 전선만 남기고, 도면에서도 그 부품만 또렷하게 보입니다.">고른 부품만</button><button type="button" data-w="net" data-tip="고른 부품에 물린 전선과, 같은 선번호로 이어진 전선까지 보여 줍니다.">선번호까지</button></div>
+  <div id="wf" role="group" aria-label="나머지 전선" hidden><button type="button" data-w="all" data-tip="고른 부품의 전선만 색으로 두고 나머지는 회색으로 보여 줍니다.">나머지 회색</button><button type="button" data-w="part" data-tip="고른 부품에 물린 전선만 남기고 나머지는 숨깁니다.">나머지 숨김</button><button type="button" data-w="net" data-tip="고른 부품에 물린 전선과, 같은 선번호로 이어진 전선까지 보여 줍니다.">선번호까지</button></div>
   <div id="zoom"><button id="zin" type="button" aria-label="확대">+</button><button id="zout" type="button" aria-label="축소">−</button><button id="fit" type="button">전체 보기</button></div>
 </div>
 

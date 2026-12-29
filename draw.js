@@ -33,13 +33,13 @@ const pathD=(P,r=5)=>{let d=`M${P[0]}`;for(let i=1;i<P.length-1;i++){const[a,b,c
 
 /* ===== 도면 기호 ===== */
 const ink='var(--ink)',paper='var(--paper)';
-function contactSym(x,cy,c,shut,label){
+function contactSym(x,cy,c,shut,label,nm){
   const cc=shut?'var(--hot)':ink,w=shut?3.2:2,nc=c.k==='b',bx=x+(nc?4.5:10);
   let o=`<circle cx="${x}" cy="${cy-9}" r="4" fill="${paper}" stroke="${cc}" stroke-width="${w}"/><circle cx="${x}" cy="${cy+9}" r="4" fill="${paper}" stroke="${cc}" stroke-width="${w}"/><path d="M${bx} ${cy-14}V${cy+14}" stroke="${cc}" stroke-width="${w}"/>`,lx=x+18;
   if(c.pb){o+=`<path d="M${bx} ${cy}h8m0 -6v12" stroke="${cc}" stroke-width="${w}" fill="none"/>`;lx=x+26}
   if(c.sel){o+=`<path d="M${bx} ${cy}h5" stroke="${cc}" stroke-width="${w}"/><circle cx="${bx+8}" cy="${cy}" r="3" fill="none" stroke="${cc}" stroke-width="${w}"/>`;lx=x+26}
   if(c.tm){o+=`<path d="M${bx} ${cy-5}l8 5l-8 5" stroke="${cc}" stroke-width="${w}" fill="none"/>`;lx=x+24}
-  return o+`<text x="${lx}" y="${cy+4.5}">${label}</text>`}
+  return o+`<text x="${lx}" y="${cy+4.5}">${label}</text>${nm?`<text class="nm" x="${lx}" y="${cy+17.5}">${nm}</text>`:''}`}
 function loadSym(x,cy,p,on,li=0){
   const id=esc(p.id),t=typ(p).sym||p.type,f=on?typ(p).col?typ(p).col:(t==='lamp'||t==='pbl'?lampColor(p)[1]:t==='tower'?TWC['RYG'[li]][1]:t==='heater'?'#ff8a5a':'var(--wire)'):paper,st=on?' style="fill:#17191a"':'',z=p.id.length>2?' font-size="10.5px"':'';
   const txt=`<text x="${x}" y="${cy+4.5}" text-anchor="middle"${on||z?` style="${on?'fill:#17191a;':''}${z?'font-size:11px':''}"`:''}>${id}</text>`;
@@ -88,7 +88,7 @@ function ladder(parts,nets,fx){
     const seen={};
     for(const e of mine){const x=Xp(e.x),y0=Y(level[e.a]),y1=e.bot?yb(e.b):Y(level[e.b]),cell=e.bot?Y(LB-1):y0,cy=cell+RH/2,gap=e.load?15:12;
       let s=ln(x,y0,x,cy-gap,e.na)+(e.dry?'':ln(x,cy+gap,x,y1,e.nb));
-      s+=e.load?loadSym(x,cy,e.p,e.dry?fx.dry?.(e.p,e.dry):fx.lit(e.p,e.li),e.li):contactSym(x,cy,e.c,fx.shut(e.p,e.c),esc(e.p.id));
+      s+=e.load?loadSym(x,cy,e.p,e.dry?fx.dry?.(e.p,e.dry):fx.lit(e.p,e.li),e.li):contactSym(x,cy,e.c,fx.shut(e.p,e.c),esc(e.p.id),e.p.nm&&esc(e.p.nm));if(e.load&&e.p.nm)s+=`<text class="nm" x="${x+19}" y="${cy+4.5}">${esc(e.p.nm)}</text>`;
       const tx=x-(e.load?18:9);s+=`<text class="n" x="${tx}" y="${cy-(e.load?12:6)}" text-anchor="end">${e.ta}</text><text class="n" x="${tx}" y="${cy+(e.load?20:15)}" text-anchor="end">${e.tb}</text>`;
       o+=`<g data-p="${esc(e.p.id)}"><rect x="${x-34}" y="${cell+2}" width="${CW-10}" height="${RH-4}" fill="transparent"/>${s}</g>`;
       for(const[n,xx,yy]of[[e.na,x,y0],[e.nb,x,e.bot?null:y1]])if(yy!=null&&!seen[n]){seen[n]=1;const c=fx.col(n)[0],w=Math.max(17,8+7*String(n).length);pills+=`<rect x="${xx+6}" y="${yy-8}" width="${w}" height="16" rx="8" fill="${c}"/><text x="${xx+6+w/2}" y="${yy+4.5}" text-anchor="middle" style="fill:var(--paper);font-size:12px;font-weight:700">${n}</text>`}}

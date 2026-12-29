@@ -17,7 +17,8 @@ const thru=(p,c)=>(c.k==='link'||c.k==='wire')&&!(typ(p).poles&&opt(p,'src')!=='
 const rails2=parts=>{const o=[];let k=0;for(const p of parts){const t=typ(p).out;if(!t)continue;const n=k++?k:'',v=t.v(p);o.push([p,t.hi,v+'V'+n,0],[p,t.lo,'0V'+n,1])}return o};
 const closed=(p,s)=>ctOf(p).filter(c=>c.on(s||{},p));
 
-function solve(doc,st){
+/* ac가 참이면 직류 전원을 0으로 두고 교류만 푼다 (테스터용) */
+function solve(doc,st,ac){
   const U=uf(),UA=uf(),E=[],M=[],src=[],keys=[];
   doc.wires.forEach((w,i)=>{E.push([w.a,w.b,i]);U.u(w.a,w.b);UA.u(w.a,w.b)});
   for(const p of doc.parts){const id=p.id+'.',t=typ(p),s=st[p.id];
@@ -40,7 +41,7 @@ function solve(doc,st){
   if(n){const ix=Object.create(null);unk.forEach((k,i)=>ix[k]=i);const A=unk.map(()=>new Float64Array(n+2));
     for(const[a,b,g]of G){if(a===b)continue;for(const[x,y]of[[a,b],[b,a]]){const i=ix[x];if(i===undefined)continue;A[i][i]+=g;const j=ix[y];if(j!==undefined)A[i][j]-=g;else if(vol[y]){A[i][n]+=g*vol[y][0];A[i][n+1]+=g*vol[y][1]}}}
     for(const q of X2){if(q.hi===q.lo&&q.k==='dc')continue;
-      if(q.k==='dc'){for(const[x,z]of[[q.hi,1],[q.lo,-1]])if(ix[x]!==undefined)A[ix[x]][n]+=z*100*q.v}
+      if(q.k==='dc'){for(const[x,z]of[[q.hi,1],[q.lo,-1]])if(ix[x]!==undefined)A[ix[x]][n]+=ac?0:z*100*q.v}
       else{const C=[[q.a,q.n],[q.b,-q.n],[q.hi,-1],[q.lo,1]];for(const[x,u]of C){const i=ix[x];if(i===undefined)continue;for(const[y,w]of C){const j=ix[y],g=100*u*w;if(j!==undefined)A[i][j]+=g;else if(vol[y]){A[i][n]-=g*vol[y][0];A[i][n+1]-=g*vol[y][1]}}}}}
     for(let i=0;i<n;i++){let q=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[q][i]))q=r;if(q!==i)[A[i],A[q]]=[A[q],A[i]];const d=A[i][i];if(Math.abs(d)<1e-12)continue;
       for(let r=i+1;r<n;r++){const f=A[r][i]/d;if(f)for(let c=i;c<n+2;c++)A[r][c]-=f*A[i][c]}}

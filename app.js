@@ -2,7 +2,7 @@
 {
 const $=i=>document.getElementById(i),KEY='seqsim-v1',clone=o=>JSON.parse(JSON.stringify(o));
 let S={les:'l3',mode:'guide',docs:{},free:null,score:{},tab:'draw',lt:'les',side:0,theme:'',look:'sym',fz:1,wf:'all',stv:'seq',shut:false,slots:[],done:{},seen:0,speed:1,snd:true,vol:40,fd:{}};
-let doc,les,nets={},run=false,st={},R=null,paths=[],hist=[],pend=null,sel=null,probe=null,tester=false,inspect=false,shortW=[],cam={x:0,y:0,k:1},userCam=false,rub=null,note=null,flips=[],timer=null;
+let doc,les,nets={},run=false,st={},R=null,paths=[],hist=[],pend=null,sel=null,probe=null,tester=false,tm='ac',Rac=null,RacK=null,inspect=false,shortW=[],cam={x:0,y:0,k:1},userCam=false,rub=null,note=null,flips=[],timer=null;
 let pick=null,demo=null,shT='live';
 /* 화면 방식은 셋: 배선 작업(전원 끔), 작동 시험(전원 켬), 배선 확인(trace). 배선 확인에서는 부품을 고르기만 하고 회로는 움직이지 않는다 */
 let trace=false;
@@ -13,7 +13,7 @@ const KIND={cb:'차단기',cb3:'차단기',cb4:'차단기',lamp:'램프',pba:'�
 const isOL=p=>p.type==='eocr'||p.type==='th'||p.type==='inv'||!!typ(p).ol;
 const ro=w=>{const c=(w.charCodeAt(w.length-1)-44032)%28;return w+(c>0&&c!==8?'으로':'로')};
 const part=id=>doc.parts.find(p=>p.id===id);
-const pName=id=>{const p=part(id);if(!p)return id;const k=KIND[p.type]||typ(p).kn||typ(p).name;return id==='CB'||(id==='EO'&&p.type==='eocr')||(id==='ELB'&&p.type==='elb')?k:k+' '+id};
+const pName=id=>{const p=part(id);if(!p)return id;if(p.nm)return p.nm+' '+id;const k=KIND[p.type]||typ(p).kn||typ(p).name;return id==='CB'||(id==='EO'&&p.type==='eocr')||(id==='ELB'&&p.type==='elb')?k:k+' '+id};
 const tNo=(p,n)=>p.type==='tb'?n.replace('U','번 위').replace('D','번 아래'):/^\d+$/.test(n)?n+'번':n;
 const tName=t=>{const[i,n]=t.split('.'),p=part(i);return pName(i)+' '+(p?tNo(p,n):n)};
 const isFree=()=>S.les==='free';
@@ -46,7 +46,7 @@ function rebuild(){
   while(fr.size){const nx=new Set;for(const p of doc.parts)for(const c of ctOf(p))if(c.k==='main'||thru(p,c)){const a=U.f(p.id+'.'+c.a),b=U.f(p.id+'.'+c.b);for(const[x,y]of[[a,b],[b,a]])if(fr.has(x)&&!phase[y]){phase[y]=phase[x];nx.add(y)}}fr=nx}
   phase.f=U.f}
 const refit=()=>{if(userCam)return;const b=svg.getBoundingClientRect();if(paths.some(P=>P?.some(([x,y])=>{const u=cam.x+x*cam.k,v=cam.y+y*cam.k;return u<4||v<4||u>b.width-4||v>b.height-4})))fit()};
-const V0=v=>{const r=Math.round(v);return r===381?380:r};
+const V0=v=>{const r=Math.round(v);return r===381?380:r===221?220:r};
 const isMain=t=>{const p=part(t.split('.')[0]),n=t.split('.')[1];return p&&(typ(p).main?.includes(n)||(typ(p).poles?.length>2&&/^2[RST]$/.test(n)))};
 
 /* ---------- 배선 ---------- */
@@ -68,7 +68,7 @@ const numOf=t=>netOf(nets,t)||'?';
 function look(...ts){const b=svg.getBoundingClientRect(),q=ts.map(t=>termPos(doc,t));const x0=Math.min(...q.map(p=>p.x))-70,x1=Math.max(...q.map(p=>p.x))+70,y0=Math.min(...q.map(p=>p.y))-60,y1=Math.max(...q.map(p=>p.y))+60,k=Math.min(b.width/(x1-x0),b.height/(y1-y0),1.5);cam={k,x:(b.width-k*(x0+x1))/2,y:(b.height-k*(y0+y1))/2};userCam=true;draw()}
 function guide(nx){
   const g=$('guide'),a=$('act');let t='',act=null,cls='';const left=les?nextWire(les,doc):null;
-  $('mv').hidden=!tester;
+  $('mv').hidden=$('tm').hidden=!tester;if(tester)for(const e of $('tm').children)e.setAttribute('aria-pressed',e.dataset.tm===tm);
   if(tester){const m=measure();$('mv').textContent=m[0];t=m[1];cls='meter'}
   else if(inspect){t='<b>설명 보기.</b> 알고 싶은 부품, 단자, 전선, 도면 기호를 누르세요.';act=['끝내기',()=>{inspect=false;draw()}]}
   else if(trace&&!(run&&note?.bad)){const V=viewWires();if(!V)t='<b>배선 확인.</b> 볼 부품이나 전선을 누르세요. 버튼을 눌러도 회로는 움직이지 않아요.';else{const L=[...V.w].map(i=>doc.wires[i]),N=[...new Set(L.map(w=>wn(numOf(w.a))))];t=`<b>${pick.id?esc(pName(pick.id)):wn(pick.net)}</b> ${L.length?`전선 ${L.length}가닥${pick.id?': '+N.join(', '):''}`:'이어진 전선이 없습니다.'}`}
@@ -169,7 +169,8 @@ function drawBench(nx){
     const h=ib+(sel?.part===p.id||SH?.id===p.id?`<rect x="-4" y="-4" width="${W(p)+8}" height="${H(p)+8}" rx="8" fill="none" stroke="var(--go)" stroke-width="3"/>`:hl?.has(p.id)||V&&pick.id===p.id?`<rect x="-5" y="-5" width="${W(p)+10}" height="${H(p)+10}" rx="9" fill="none" stroke="var(--go)" stroke-width="3.5" class="${hl?'pulse':''}"/>`:''),t=`translate(${p.x} ${p.y})`;
     if(h!==c.h){c.el.lastChild.innerHTML=h;c.h=h}if(t!==c.t){c.el.setAttribute('transform',t);c.t=t}const op=V&&!V.parts.has(p.id)?foc?'.45':'.25':'';if(op!==(c.o||'')){c.el.style.opacity=op;c.o=op}}
   for(const[id,c]of cache)if(!ids.has(id)){c.el.remove();cache.delete(id)}
-  let o='',tags='',grey='';const TG=[];
+  let o='',tags='',grey='',nms='';const TG=[];
+  for(const p of doc.parts)if(p.nm){const T0=Object.values(T(p)),up=T0.some(t=>t[2]<0),dn=T0.some(t=>t[2]>0);if(up&&dn&&!typ(p).poles)continue;const w=Math.max(30,12+[...p.nm].reduce((s,c)=>s+(c>'\u02ff'?11.5:c===' '?3.5:7.5),0)),x=p.x+W(p)/2,y=typ(p).poles?p.y-33:up?p.y+H(p)+12:p.y-10;TG.push([x,y,w]);nms+=`<g${V&&!V.parts.has(p.id)?' opacity=".35"':''}><rect x="${x-w/2}" y="${y-8.5}" width="${w}" height="17" rx="8.5" fill="#ffd65a" stroke="#17191a"/><text class="tag" x="${x}" y="${y+4.2}" style="font-size:12px">${esc(p.nm)}</text></g>`}
   doc.wires.forEach((w,i)=>{const P=paths[i];if(!P)return;if(V&&!V.w.has(i)){if(foc)grey+=`<path d="${pathD(P)}" stroke-width="${isMain(w.a)&&isMain(w.b)?5:3.6}"/>`;return}const n=numOf(w.a),d=pathD(P),main=isMain(w.a)&&isMain(w.b),h=phase[phase.f(w.a)],v=run&&R&&!R.short?R.v(w.a):null,m=v?Math.hypot(v[0],v[1]):0,bad=shortW.includes(i);
     let[c,e]=w.c?[CL[w.c][0],w.c==='k'?'#efeee6':'#17191a']:h==='N'?PH.N:main&&h?PH[h]:[CL.y[0],'#17191a'],glow='';
     if(run){if(bad){c='#ff2a1f';e='#17191a'}else if(!v)c=main?c:h==='N'?'#7d8a96':'#a89f78';
@@ -179,7 +180,7 @@ function drawBench(nx){
     const sg=P.slice(1).map((e,j)=>[Math.abs(e[0]-P[j][0])+Math.abs(e[1]-P[j][1]),j+1]).filter(e=>e[0]>30).sort((a,b)=>b[0]-a[0]).slice(0,3),q=Math.max(18,8+7*n.length);let at=null;
     for(const[,j]of sg){for(const f of[.5,.35,.65,.22,.78]){const x=P[j-1][0]+(P[j][0]-P[j-1][0])*f,y=P[j-1][1]+(P[j][1]-P[j-1][1])*f;at??=[x,y];if(!TG.some(r=>Math.abs(r[0]-x)<(r[2]+q)/2+1&&Math.abs(r[1]-y)<16)){at=[x,y];at.ok=1;break}}if(at?.ok)break}
     if(at){const[x,y]=at;TG.push([x,y,q]);tags+=`<rect x="${x-q/2}" y="${y-7}" width="${q}" height="14" rx="3" fill="#fff" stroke="#17191a"/><text class="tag" x="${x}" y="${y+4}">${n}</text>`}});
-  o=`<g fill="none" stroke-linejoin="round">${grey?`<g class="gry">${grey}</g>`:''}${o}</g>${tags}`;if(o!==wKey){$('gW').innerHTML=o;wKey=o}
+  o=`<g fill="none" stroke-linejoin="round">${grey?`<g class="gry">${grey}</g>`:''}${o}</g>${nms}${tags}`;if(o!==wKey){$('gW').innerHTML=o;wKey=o}
   o='';const ring=(t,c,cl)=>{const q=termPos(doc,t);return q?`<circle class="${cl}" cx="${q.x}" cy="${q.y}" r="16" fill="none" stroke="${c}" stroke-width="5"/>`:''};
   if(nx){if(pend!==nx.a)o+=ring(nx.a,'#ff6a13','pulse');if(pend!==nx.b)o+=ring(nx.b,'#ff6a13','pulse')}
   if(pend)o+=ring(pend,'#ff6a13','');if(SH?.term)o+=ring(SH.id+'.'+SH.term,'#ff6a13','');
@@ -191,13 +192,18 @@ function draw(live){
   const nx=les&&S.mode==='guide'&&!run&&!tester&&!inspect&&!trace?nextWire(les,doc):null;
   drawBench(nx);guide(nx);pane(nx);sheetLive();pcDraw();if(live)return;
   const b=(id,d,p)=>{const e=$(id);if(d!=null)e.disabled=d;if(p!=null)e.setAttribute('aria-pressed',p)};
-  $('run').querySelector('span').textContent=run?'전원 끄기':'전원 넣기';b('run',null,run);b('undo',run||!hist.length);b('auto',run||!les||!nextWire(les,doc));$('auto').hidden=!les;b('clear',run||!doc.wires.length);
+  $('run').querySelector('span').textContent=run?'전원 끄기':'전원 넣기';b('run',null,run);b('undo',run||!hist.length);b('auto',run||!les||!nextWire(les,doc));$('auto').hidden=!les;b('clear',run||!(doc.wires.length||isFree()&&doc.parts.length));
   b('tester',null,tester);b('look',null,isReal());$('look').querySelector('span').textContent=isReal()?'기호 보기':'실물 보기';b('info',null,inspect);for(const e of $('md').children)e.setAttribute('aria-pressed',e.dataset.m===(trace?'trace':run?'run':'wire'));$('wf').hidden=!trace;for(const e of $('wf').children)e.setAttribute('aria-pressed',e.dataset.w===S.wf);b('mGuide',null,S.mode==='guide');b('mTest',null,S.mode==='test');$('mode').hidden=!les;$('add').hidden=!!les;$('fit').hidden=!userCam;
   $('lesson').firstElementChild.textContent=les?`${les.no}. ${les.name}`:'자유 작업대'}
 function measure(){
   const[a,b]=probe||[];
-  if(!a||!b)return[run?'--- V':'---',a?`빨간 봉: <b>${esc(tName(a))}</b>. 검은 봉을 댈 단자를 누르세요.`:run?'빨간 봉을 댈 단자를 누르세요. 두 점 사이 전압을 잽니다.':'전원을 끈 도통 시험이에요. 단자 두 곳을 누르세요.'];
-  const t=`${esc(tName(a))} ↔ ${esc(tName(b))}`;if(run)return[V0(R&&!R.short?R.dv(a,b):0)+' V',t];
+  if(tm==='ohm'&&run)return['---','<b>전원을 끄고 재세요.</b> 전기가 살아 있을 때 도통을 재면 테스터가 망가집니다.'];
+  const V=tm==='dc'?' V⎓':' V~',vn=tm==='dc'?'직류 전압':'교류 전압';
+  if(!a||!b)return[tm==='ohm'?'---':'---'+V,a?`빨간 봉: <b>${esc(tName(a))}</b>. 검은 봉을 댈 단자를 누르세요.`:tm==='ohm'?'두 단자가 이어져 있는지 봅니다. 단자 두 곳을 누르세요.':`${vn}을 잽니다. 빨간 봉을 댈 단자를 누르세요.`];
+  const t=`${esc(tName(a))} ↔ ${esc(tName(b))}`;
+  if(tm!=='ohm'){if(!run)return['0'+V,t+'. 전원이 꺼져 있어요.'];if(!R||R.short)return['0'+V,t];
+    if(RacK!==R){RacK=R;Rac=solve(doc,st,1)}const x=(r,k)=>r.v(k)?.[0]||0,ac=Rac.short?0:Rac.dv(a,b),dc=x(R,a)-x(R,b)-x(Rac,a)+x(Rac,b);
+    return tm==='ac'?[V0(ac)+V,t+(ac<1&&Math.abs(dc)>1?'. <b>직류가 걸려 있어요.</b> 직류로 바꿔 재세요.':'')]:[(dc<-.5?'−':'')+V0(Math.abs(dc))+V,t+(ac>1&&Math.abs(dc)<1?'. <b>교류가 걸려 있어요.</b> 교류로 바꿔 재세요.':dc<-.5?'. 빨간 봉이 (−)쪽에 있어요.':'')]}
   const U=uf();doc.wires.forEach(w=>U.u(w.a,w.b));for(const p of doc.parts)for(const c of closed(p,st[p.id]))U.u(p.id+'.'+c.a,p.id+'.'+c.b);if(U.f(a)===U.f(b))return['통전',t];
   for(const p of doc.parts)for(const l of typ(p).loads?.(p,{})||[])U.u(p.id+'.'+l[0],p.id+'.'+l[1]);return U.f(a)===U.f(b)?['저항',t+' (램프, 코일, 권선을 거쳐 이어짐)']:['끊김',t]}
 
@@ -211,7 +217,7 @@ function pane(nx){
   for(const b of $('tabs').querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.t===S.tab&&!S.shut);
   if(S.shut&&innerWidth<900)return;const box=$('pane'),now=performance.now();
   if(S.tab==='draw'){
-    const V=viewWires();const key=[S.les,run,nx?.net,FZ,V?S.wf+(pick.id||pick.net):'',doc.wires.length,doc.parts.length,run&&doc.parts.map(p=>{const s=st[p.id];return[s.on?1:0,s.done?1:0,s.trip?1:0,s.pos??'',s.spd>0?s.dir:0,active(p)?1:0].join('')}).join()].join('|');
+    const V=viewWires();const key=[S.les,run,nx?.net,FZ,V?S.wf+(pick.id||pick.net):'',doc.wires.length,doc.parts.length,doc.parts.map(p=>p.nm).join(),run&&doc.parts.map(p=>{const s=st[p.id];return[s.on?1:0,s.done?1:0,s.trip?1:0,s.pos??'',s.spd>0?s.dir:0,active(p)?1:0].join('')}).join()].join('|');
     if(key===paneKey)return;paneKey=key;
     const done={};for(const n in nets)done[n]=!les||netDone(nets,doc,n);
     const col=n=>{if(V&&!V.nets.has(n))return['var(--line)',1.6];if(run&&R&&!R.short){if(!done[n])return['var(--line)',2];const v=R.v(nets[n]?.[0]);if(!v)return['var(--dim)',2];const m=Math.hypot(v[0],v[1]);return m>200?['var(--hot)',4]:m<20?['var(--neu)',4]:['var(--go)',4]}return nx?.net===n||V?['var(--go)',V?3.4:5]:done[n]&&les?['var(--neu)',3]:[ink,1.8]};
@@ -319,7 +325,7 @@ function sheetAll(){
   if(shT==='live'||shT==='term')o+='<div id="shLive"></div>';const e=rng(p);
   if(shT==='set'||shT==='live'&&e){if(e)o+=`<div class="set"><span>${e[1]}</span><input id="shR" type="range" min="${e[2]}" max="${e[3]}" step="${e[5]||1}"${run?'':' disabled'}><output id="shO"></output></div>${run?'':'<p class="nt">전원을 넣으면 막대를 움직일 수 있어요.</p>'}`}
   if(shT==='set'){for(const s of t.set||[]){const v=opt(p,s.k);o+=`<div class="set${s.o&&s.o.length>2?' many':''}"><span>${s.l}</span>`+(s.o?`<div class="sgo">${s.o.map(([k,l])=>`<button type="button" data-k="${s.k}" data-v="${k}" aria-pressed="${String(s.k==='color'?(p.color||v):v)===k}">${l}</button>`).join('')}</div>`:`<button type="button" data-k="${s.k}" data-d="-1" aria-label="${s.l} 줄이기">−</button><input class="nv" type="text" inputmode="decimal" autocomplete="off" data-n="${s.k}" value="${v}" aria-label="${s.l} (${s.u})"><i class="un">${s.u}</i><button type="button" data-k="${s.k}" data-d="1" aria-label="${s.l} 늘리기">+</button>`)+'</div>'}
-    if(isFree()&&!run)o+=`<div class="set"><span>이름</span><input class="nv nm" id="shName" maxlength="8" value="${esc(p.id)}" aria-label="부품 이름"></div><div class="acts"><button type="button" data-dup>복제</button><button type="button" class="del" data-del>삭제</button></div>`}
+    if(isFree()&&!run)o+=`<div class="set"><span>이름</span><input class="nv nm" id="shName" maxlength="8" value="${esc(p.id)}" aria-label="부품 이름"></div><div class="set"><span>동작 이름</span><input class="nv nm" id="shNm" maxlength="10" list="nmL" autocomplete="off" placeholder="예: 정회전" value="${esc(p.nm||'')}" aria-label="동작 이름"><datalist id="nmL">${NMS.map(n=>`<option value="${n}">`).join('')}</datalist></div><div class="acts"><button type="button" data-dup>복제</button><button type="button" class="del" data-del>삭제</button></div>`}
   if(shT==='info')o+=`<p class="lead">${i.d}</p><h3>동작 원리</h3><ul class="how">${i.how.map(h=>`<li>${h}</li>`).join('')}</ul><h3>쓰임새</h3><p>${i.use}</p><h3>점검 요령</h3><p>${i.chk}</p>`;
   sh.innerHTML=o+'</div>';sheetLive()}
 function sheetLive(){if(!SH)return;const p=part(SH.id);if(!p)return closeSheet();const h=$('shLive')?livePart(p):'';if(h!==liveH&&$('shLive')){$('shLive').innerHTML=h;liveH=h}
@@ -334,6 +340,7 @@ for(const n of['pointerup','pointercancel','blur'])addEventListener(n,()=>{if(ho
 $('sheet').addEventListener('keydown',e=>{const k=e.target.dataset?.n;if(!k||!SH)return;const p=part(SH.id),s=typ(p).set.find(s=>s.k===k);if(e.key==='Enter')e.target.blur();else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();push();setNum(p,k,(parseFloat(e.target.value)||0)+(e.key==='ArrowUp'?1:-1)*s.step*(e.shiftKey?10:1));e.target.value=opt(p,k);save()}});
 $('sheet').addEventListener('focusin',e=>{if(e.target.dataset?.n)setTimeout(()=>e.target.select?.(),0)});
 $('sheet').addEventListener('change',e=>{const nk=e.target.dataset?.n;if(nk){const p=part(SH.id),s=typ(p).set.find(s=>s.k===nk),v=parseFloat(String(e.target.value).replace(/,/g,''));if(!isFinite(v)){e.target.value=opt(p,nk);sel=null;say('숫자로 적어 주세요.',1);return draw()}push();if(v<s.min||v>s.max)sel=null,say(v<s.min?`${s.l}은(는) ${s.min}${s.u} 이상이어야 해요.`:`${s.l}은(는) ${s.max}${s.u}까지예요.`,1);else note=null;setNum(p,nk,v);e.target.value=opt(p,nk);draw();return save()}
+  if(e.target.id==='shNm'){const p=part(SH.id),n=e.target.value.trim();if(n===(p.nm||''))return;push();if(n)p.nm=n;else delete p.nm;paneKey='';const y=$('sheet').scrollTop;sheetAll();$('sheet').scrollTop=y;draw();return save()}
   if(e.target.id!=='shName')return;const p=part(SH.id),n=e.target.value.trim();if(n===p.id)return;if(!/^[A-Za-z0-9가-힣_-]{1,8}$/.test(n)||part(n)){e.target.value=p.id;say(part(n)?'같은 이름의 부품이 있어요.':'이름은 한글, 영문, 숫자로 8자까지예요.',1);return draw()}
   push();const o=p.id;p.id=n;doc.wires.forEach(w=>{for(const k of['a','b'])if(w[k].split('.')[0]===o)w[k]=n+'.'+w[k].split('.')[1]});st=initState(doc);cache.clear();$('gP').innerHTML='';SH.id=n;rebuild();sheetAll();draw();save()});
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=part(SH.id),d=b.dataset;
@@ -411,19 +418,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tip]');if(
 
 /* ---------- 도구 ---------- */
 const IC={run:'M12 3v9M6.5 6.5a8 8 0 1 0 11 0',look:'M4 7h3l2-3h6l2 3h3v12H4zM16 13a4 4 0 1 1-8 0a4 4 0 0 1 8 0',info:'M12 11v6M12 7.2v.1M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0',tester:'M5 3h14v18H5zM8 6h8v5H8zM12 17l2-3',check:'M9 12l2.5 2.5L16 9M12 3l8 3v6c0 5-3.5 8-8 9c-4.500-1-8-4-8-9V6z',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',auto:'M4 20L15 9M13 4v3M19 10h3M18 5l-2 2M7 6v2',clear:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',saves:'M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7'};
-$('tools').innerHTML=[['run','전원 넣기','회로에 전원을 준비합니다. 차단기를 올리고 버튼을 눌러 동작을 봅니다.'],['info','설명','켜 두면 부품, 단자, 전선, 도면 기호를 누를 때마다 설명이 나옵니다. 길게 눌러도 같은 설명이 나옵니다.'],['look','실물 보기','부품을 실물 모습과 기호 그림으로 번갈아 봅니다. 배선과 동작은 똑같습니다.'],['tester','테스터','두 단자를 차례로 누르면 전원이 켜져 있을 때는 전압, 꺼져 있을 때는 도통을 잽니다.'],['check','회로 점검','버튼과 센서의 모든 경우를 계산해 단락, 결상, 미결선, 채터링, 전압 불일치를 찾습니다.'],['undo','되돌리기','마지막 배선이나 변경을 취소합니다.'],['auto','완성본','이 연습 회로의 남은 전선을 모두 이어 줍니다. 동작부터 보고 싶을 때 쓰세요.'],['clear','비우기','전선을 모두 지웁니다. 부품은 그대로 둡니다.'],['saves','내 회로','만든 회로를 이름 붙여 저장하고, 다시 열거나 다른 기기로 옮깁니다.']].map(b=>`<button type="button" id="${b[0]}" data-tip="${b[2]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[b[0]]}"/></svg><span>${b[1]}</span></button>`).join('');
+$('tools').innerHTML=[['run','전원 넣기','회로에 전원을 준비합니다. 차단기를 올리고 버튼을 눌러 동작을 봅니다.'],['info','설명','켜 두면 부품, 단자, 전선, 도면 기호를 누를 때마다 설명이 나옵니다. 길게 눌러도 같은 설명이 나옵니다.'],['look','실물 보기','부품을 실물 모습과 기호 그림으로 번갈아 봅니다. 배선과 동작은 똑같습니다.'],['tester','테스터','두 단자를 차례로 눌러 교류 전압, 직류 전압, 도통을 잽니다.'],['check','회로 점검','버튼과 센서의 모든 경우를 계산해 단락, 결상, 미결선, 채터링, 전압 불일치를 찾습니다.'],['undo','되돌리기','마지막 배선이나 변경을 취소합니다.'],['auto','완성본','이 연습 회로의 남은 전선을 모두 이어 줍니다. 동작부터 보고 싶을 때 쓰세요.'],['clear','비우기','전선을 모두 지웁니다. 자유 작업대에서는 부품까지 한 번에 지울 수 있습니다.'],['saves','내 회로','만든 회로를 이름 붙여 저장하고, 다시 열거나 다른 기기로 옮깁니다.']].map(b=>`<button type="button" id="${b[0]}" data-tip="${b[2]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[b[0]]}"/></svg><span>${b[1]}</span></button>`).join('');
 const dlg=$('dlg');$('dclose').onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
 const modal=(h,f)=>{$('dbody').innerHTML=h;$('dbody').onclick=f||null;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};self.seqModal=modal;
-$('run').onclick=()=>{if(run){stop();note=null}else{inspect=false;start()}paneKey='';if(SH)sheetAll();draw()};
+$('run').onclick=()=>{if(run){stop();note=null}else{inspect=false;start()}tm=run?(tm==='ohm'?'ac':tm):'ohm';paneKey='';if(SH)sheetAll();draw()};
 $('md').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(m)setMode(m)};
 $('info').onclick=()=>{if(trace)setTrace(false);inspect=!inspect;tester=false;pend=sel=probe=null;draw()};
 const setLook=v=>{S.look=v;if(v==='real')for(const n of REALN){const i=new Image;i.src='real/'+n+'.webp'}cache.forEach(c=>c.el.remove());cache.clear();listK='';if(SH)sheetAll();draw();save()};
 $('look').onclick=()=>setLook(isReal()?'sym':'real');
-$('tester').onclick=()=>{if(trace)setTrace(false);tester=!tester;inspect=false;probe=null;pend=sel=null;closeSheet();draw()};
+$('tm').onclick=e=>{const m=e.target.closest('[data-tm]')?.dataset.tm;if(m){tm=m;draw()}};
+$('tester').onclick=()=>{if(trace)setTrace(false);tester=!tester;tm=run?'ac':'ohm';inspect=false;probe=null;pend=sel=null;closeSheet();draw()};
 const doRedo=()=>{if(redo.length&&!run){hist.push(JSON.stringify(doc));commit(fixBoard(JSON.parse(redo.pop())));st=initState(doc);pend=sel=note=null;closeSheet();rebuild();draw();save()}};
 $('undo').onclick=()=>{if(hist.length){redo.push(JSON.stringify(doc));commit(fixBoard(JSON.parse(hist.pop())));st=initState(doc);pend=sel=note=null;closeSheet();rebuild();draw();save()}};
 $('auto').onclick=()=>{push();finish(les,doc);const s=S.score[S.les];s.auto=true;s.t??=0;note=pend=sel=null;rebuild();refit();draw();save()};
-$('clear').onclick=()=>{push();doc.wires=[];if(les)S.score[S.les]=newScore();pend=sel=note=null;rebuild();draw();save()};
+const wipeAll=()=>{push();doc.parts=[];doc.wires=[];pend=sel=probe=note=null;closeSheet();rebuild();fit();say('모두 비웠어요. 되돌리기를 누르면 돌아옵니다.');draw();save()};
+const askClear=()=>modal(`<h2>비우기</h2><p>부품 ${doc.parts.length}개, 전선 ${doc.wires.length}가닥이 있습니다. 비운 뒤에도 되돌리기로 돌아올 수 있어요.</p><div class="acts"><button type="button" data-cw${doc.wires.length?'':' disabled'}>전선만 지우기</button><button type="button" class="del" data-ca>부품까지 모두 지우기</button></div>`,e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if('ca'in d){dlg.close();wipeAll()}else if('cw'in d){dlg.close();wipeWires()}});
+$('clear').onclick=()=>isFree()?askClear():wipeWires();
+const wipeWires=()=>{push();doc.wires=[];if(les)S.score[S.les]=newScore();pend=sel=note=null;rebuild();draw();save()};
 $('mGuide').onclick=()=>{S.mode='guide';note=null;draw();save()};
 $('mTest').onclick=()=>{if(S.mode==='test')return;S.mode='test';stop();push();commit(fixBoard(lessonDoc(les)));S.score[S.les]=newScore();pend=sel=note=null;rebuild();fit();draw();save()};
 /* 접었다 펴는 목록: S.fd에 펼친 묶음을 적어 둔다. 찾는 동안에는 맞는 것만 모두 펼친다 */
@@ -529,7 +540,7 @@ const delSel=()=>{if(run)return;if(!sel&&SH&&isFree())sel={part:SH.id};removeSel
 const HELP=[['단자 → 단자','두 단자를 차례로 누르거나 끌어서 전선을 잇습니다'],['부품 끌기','왼쪽 목록에서 작업대로 끌어 놓거나, 놓인 부품을 옮깁니다'],['오른쪽 단추','부품, 단자, 전선의 메뉴가 나옵니다'],['휠 / 가운데 단추 끌기','확대와 축소 / 화면 이동'],['F5','전원 넣기, 끄기 (흡수식에서는 운전, 정지)'],['F7','회로 점검'],['T / I','테스터 / 설명 보기'],['E','배선 확인 켜고 끄기: 부품을 눌러도 움직이지 않고 그 부품의 전선만 보입니다'],['R','실물 모습과 기호 그림 번갈아 보기'],['Ctrl+Z / Ctrl+Y','되돌리기 / 다시 실행'],['Ctrl+D / Delete','복제 / 삭제'],['Ctrl+S / Ctrl+O / Ctrl+N','저장 / 열기 / 새 회로'],['0 / + / −','전체 보기 / 확대 / 축소'],['W','배선 확인에서 나머지 전선을 회색으로, 숨김으로'],['Ctrl++ / Ctrl+−','글자 크게 / 작게'],['Alt+1 ~ 6','도면, 동작 설명, 타임차트, 상태, 동작 기록, 결선표'],['F2 / F3 / F4','시퀀스 배선 / 흡수식 1,2호기 / 흡수식 4호기'],['Esc','취소, 닫기']];
 const help=()=>modal(`<h2>단축키와 마우스</h2><ul>${HELP.map(([a,b])=>`<li style="display:flex;gap:12px"><b style="width:170px;flex:none">${a}</b><span>${b}</span></li>`).join('')}</ul>`);
 const MENU=[['파일',()=>[['새 회로',fNew,'Ctrl+N'],[desk?'열기...':'내 회로에서 열기',fOpen,'Ctrl+O'],[desk?'저장':'내 회로에 저장',()=>fSave(),'Ctrl+S'],...(desk?[['다른 이름으로 저장...',()=>fSave(1),'Ctrl+Shift+S'],0,[MC().on?'지금 탭을 PDF로 저장...':'도면을 PDF로 저장...',fPdf,'Ctrl+P'],[MC().on?'계통도를 그림으로 저장...':'작업대를 그림으로 저장...',fPng]]:[]),0,['내 회로 보관함',()=>$('saves').click()]]],
-['편집',()=>[['되돌리기',()=>$('undo').click(),'Ctrl+Z',run||!hist.length],['다시 실행',doRedo,'Ctrl+Y',run||!redo.length],0,['복제',dupSel,'Ctrl+D',!isFree()||run||!selPart()],['삭제',delSel,'Delete',run||!(sel||SH&&isFree())],['전선 모두 지우기',()=>$('clear').click(),'',run||!doc.wires.length],0,['이 회로를 자유 작업대로 복사',toFree,'',isFree()],0,['작업 구역 넓히기',()=>growBoard(80),'',run],['작업 구역을 부품에 맞추기',()=>growBoard(0),'',run]],1],
+['편집',()=>[['되돌리기',()=>$('undo').click(),'Ctrl+Z',run||!hist.length],['다시 실행',doRedo,'Ctrl+Y',run||!redo.length],0,['복제',dupSel,'Ctrl+D',!isFree()||run||!selPart()],['삭제',delSel,'Delete',run||!(sel||SH&&isFree())],['전선 모두 지우기',()=>wipeWires(),'',run||!doc.wires.length],['부품까지 모두 지우기',()=>wipeAll(),'',!isFree()||run||!doc.parts.length],0,['이 회로를 자유 작업대로 복사',toFree,'',isFree()],0,['작업 구역 넓히기',()=>growBoard(80),'',run],['작업 구역을 부품에 맞추기',()=>growBoard(0),'',run]],1],
 ['보기',()=>[[isReal()?'기호 그림으로 보기':'실물 모습으로 보기',()=>setLook(isReal()?'sym':'real'),'R'],0,...TABS.map((t,i)=>[t[1],()=>tabTo(i),'Alt+'+(i+1),MC().on]),0,['전체 보기',()=>$('fit').click(),'0',MC().on],['확대',()=>mid(1.3),'+',MC().on],['축소',()=>mid(1/1.3),'−',MC().on],0,['배선 작업 (전원 끔)',()=>setMode('wire'),'',MC().on],['작동 시험 (전원 켬)',()=>setMode('run'),'',MC().on],['배선 확인 (부품 골라 보기)',()=>setMode('trace'),'E',MC().on],0,['배선 확인: 나머지 회색',()=>setWf('all'),'W',MC().on],['배선 확인: 나머지 숨김',()=>setWf('part'),'W',MC().on],['배선 확인: 같은 선번호까지',()=>setWf('net'),'',MC().on],0,['글자 크게',()=>setFz(Math.min(1.6,S.fz+.1)),'Ctrl++'],['글자 작게',()=>setFz(Math.max(.8,S.fz-.1)),'Ctrl+−'],['화면 설정...',viewSet],[dark()?'밝은 화면':'어두운 화면',()=>{S.theme=dark()?'light':'dark';theme();save()}]]],
 ['운전',()=>[[run?'전원 끄기':'전원 넣기',()=>$('run').click(),'F5'],['테스터',()=>$('tester').click(),'T'],['회로 점검',()=>$('check').click(),'F7'],0,[S.snd&&S.vol>0?'부저 소리 끄기':'부저 소리 켜기',()=>setSnd(!(S.snd&&S.vol>0))],0,['1배속',()=>{S.speed=1;save()}],['4배속',()=>{S.speed=4;save()}]],1],
 ['냉동기',()=>[['흡수식 1,2호기 화면',()=>setView('ch'),'F3'],['흡수식 4호기 화면',()=>setView('ch4'),'F4'],['터보냉동기 화면',()=>setView('tb'),'F6'],0,...(S.view==='tb'?[['운전 순서와 계통도',()=>tbTab('op')],['조작판넬',()=>tbTab('pan')],['시퀀스 회로',()=>tbTab('cir')],['펌프 조작',()=>tbTab('kil')],['이상·경보',()=>tbTab('flt')],['작업 순서',()=>tbTab('proc')],['입출력',()=>tbTab('io')],['한글 안내서',()=>tbTab('man')],['기준값',()=>tbTab('ref')]]:[['운전 순서와 계통도',()=>chTab('op')],['조작판넬',()=>chTab('pan')],['제어회로',()=>chTab('cir')],['건물 부하',()=>chTab('bld')],['펌프 조작',()=>chTab('kil')],['이상·경보',()=>chTab('flt')],['작업 순서',()=>chTab('proc')],['입출력, 선번호 찾기',()=>chTab('io')],['기준값',()=>chTab('ref')],...(desk?[0,['매뉴얼 원문 열기',()=>desk.page(1,S.chu||'u12')],['매뉴얼 파일 다시 고르기...',()=>desk.page(0,S.chu||'u12')]]:[])])]],
@@ -547,9 +558,9 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#drop,#menu'))
 function ctx(e){const q=loc(e),t=trace?null:hitTerm(q),p=t?null:hitPart(q),w=t||p?null:hitWire(q);hideHov();
   if(trace){const n=p?{id:p.id}:w!=null?{net:numOf(doc.wires[w].a)}:null;return showDrop([...(n?[['이 배선만 색으로, 나머지는 회색',()=>setWf('all',n)],['이 배선만 보기 (나머지 숨김)',()=>setWf('part',n)],['같은 선번호까지 보기',()=>setWf('net',n)],0]:[]),['고르기 취소',unfocus,'',!pick],['전체 보기',()=>$('fit').click(),'0']],e.clientX,e.clientY)}
   if(t){const[i,n]=t.split('.');return showDrop([[`${esc(tName(t))} 설명`,()=>info(i,n)],['여기서 배선 시작',()=>{pend=t;draw()},'',run]],e.clientX,e.clientY)}
-  if(p){sel=isFree()&&!run?{part:p.id}:null;draw();return showDrop([['설명과 설정',()=>info(p.id)],['이 부품 배선 확인',()=>setTrace(true,{id:p.id}),'E'],['이름 바꾸기',()=>{shT='set';info(p.id);$('shName')?.focus();$('shName')?.select()},'',!isFree()||run],['복제',()=>{sel={part:p.id};dupSel()},'Ctrl+D',!isFree()||run],['삭제',()=>{sel={part:p.id};removeSel()},'Delete',!isFree()||run]],e.clientX,e.clientY)}
+  if(p){sel=isFree()&&!run?{part:p.id}:null;draw();return showDrop([['설명과 설정',()=>info(p.id)],['이 부품 배선 확인',()=>setTrace(true,{id:p.id}),'E'],['이름 바꾸기',()=>{shT='set';info(p.id);$('shName')?.focus();$('shName')?.select()},'',!isFree()||run],['동작 이름 붙이기 (정지, 기동 등)',()=>{shT='set';info(p.id);$('shNm')?.focus();$('shNm')?.select()},'',!isFree()||run],['복제',()=>{sel={part:p.id};dupSel()},'Ctrl+D',!isFree()||run],['삭제',()=>{sel={part:p.id};removeSel()},'Delete',!isFree()||run]],e.clientX,e.clientY)}
   if(w!=null){sel=run?null:{wire:w};draw();return showDrop([['전선 정보',()=>wireInfo(w)],['이 선번호 배선 확인',()=>setTrace(true,{net:numOf(doc.wires[w].a)}),'E'],['삭제',()=>{sel={wire:w};removeSel()},'Delete',run],...(run?[]:[{h:`<h4>전선 색</h4><div class="sw"><button type="button" data-w="${w}" data-c="" title="자동" aria-label="자동">A</button>${Object.entries(CL).map(([k,c])=>`<button type="button" data-w="${w}" data-c="${k}" title="${c[1]}" aria-label="${c[1]}" style="background:${c[0]}"></button>`).join('')}</div>`}])],e.clientX,e.clientY)}
-  showDrop([['전체 보기',()=>$('fit').click(),'0'],['작업 구역 넓히기',()=>growBoard(80),'',run],['작업 구역을 부품에 맞추기',()=>growBoard(0),'',run],['전선 모두 지우기',()=>$('clear').click(),'',run||!doc.wires.length],['회로 점검',()=>$('check').click(),'F7']],e.clientX,e.clientY)}
+  showDrop([['전체 보기',()=>$('fit').click(),'0'],['작업 구역 넓히기',()=>growBoard(80),'',run],['작업 구역을 부품에 맞추기',()=>growBoard(0),'',run],['전선 모두 지우기',()=>wipeWires(),'',run||!doc.wires.length],['부품까지 모두 지우기',()=>wipeAll(),'',!isFree()||run||!doc.parts.length],['회로 점검',()=>$('check').click(),'F7']],e.clientX,e.clientY)}
 /* 마우스를 올리면 이름, 선번호, 전압 */
 let hovT=0,hovK='';
 function hideHov(){clearTimeout(hovT);if(hovK&&!tipOn)tip.hidden=true;hovK=''}

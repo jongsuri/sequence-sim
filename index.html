@@ -38,6 +38,7 @@ h1{font-size:calc(17px*var(--fz,1));font-weight:700;margin:0 8px 0 0;white-space
 #guide.err{background:var(--hot);color:var(--on)}
 #guide.done{background:var(--ink);color:var(--paper)}
 #guide.meter{background:#f2c200;color:#17191a}
+#tm{display:flex;gap:6px;padding:6px 8px 0;background:#f2c200}#tm button{flex:1;background:#17191a22;color:#17191a;font-size:calc(15px*var(--fz,1));font-weight:500;padding:0 6px;min-height:40px;white-space:nowrap}#tm button[aria-pressed=true]{background:#17191a;color:#fff;font-weight:700}
 #mv{background:#cfd8c4;color:#17191a;padding:3px 12px;border-radius:3px;font-size:calc(24px*var(--fz,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;border:2px solid #17191a}
 #guide button{background:var(--ink);color:var(--paper);padding:0 14px;white-space:nowrap;font-weight:500;flex:none}
 #guide.done button,#guide.err button{background:var(--paper);color:var(--ink)}
@@ -56,6 +57,7 @@ h1{font-size:calc(17px*var(--fz,1));font-weight:700;margin:0 8px 0 0;white-space
   <button id="add" type="button" data-tip="차단기, 마그네트, 타이머, 센서, 모터 같은 부품을 작업대에 놓습니다." hidden>부품 추가</button>
 </header>
 <div id="gw"><div id="md" role="group" aria-label="화면 방식"><button type="button" data-m="wire" data-tip="전원을 끄고 부품을 놓고 전선을 잇습니다.">배선 작업</button><button type="button" data-m="run" data-tip="전원을 넣고 차단기와 버튼을 눌러 회로를 움직여 봅니다.">작동 시험</button><button type="button" data-m="trace" data-tip="부품을 누르면 그 부품에 이어진 전선만 보입니다. 푸시버튼이나 차단기를 눌러도 회로는 움직이지 않습니다.">배선 확인</button></div>
+<div id="tm" role="group" aria-label="테스터 재는 것" hidden><button type="button" data-tm="ac" data-tip="교류 전압을 잽니다. 380V, 220V 선은 여기에 두고 잽니다.">교류 V~</button><button type="button" data-tm="dc" data-tip="직류 전압을 잽니다. 직류 전원 장치의 24V는 여기에 두고 잽니다. 빨간 봉이 (−)쪽이면 값이 음수로 나옵니다.">직류 V⎓</button><button type="button" data-tm="ohm" data-tip="전원을 끄고 두 점이 이어져 있는지 봅니다.">도통 Ω</button></div>
 <div id="guide" role="status" aria-live="polite"><output id="mv" hidden></output><p id="msg"></p><button id="act" type="button" hidden></button></div></div>
 <div id="prog"><i></i></div>
 
@@ -87,7 +89,7 @@ h1{font-size:calc(17px*var(--fz,1));font-weight:700;margin:0 8px 0 0;white-space
 #tabs button[aria-selected=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px var(--go)}
 #tabs #fold{margin-left:auto;position:sticky;right:0;background:var(--paper)}
 #pane{overflow:auto;position:relative}
-#pane svg text{fill:var(--ink);font-size:13px;font-weight:500}#pane svg .n{font-size:12px;fill:var(--dim)}
+#pane svg text{fill:var(--ink);font-size:13px;font-weight:500}#pane svg .n{font-size:12px;fill:var(--dim)}#pane svg .nm{font-size:10.5px;fill:var(--dim)}
 #pane svg [data-p]{cursor:pointer}
 #pane .cap{position:sticky;left:0;display:inline-block;padding:8px 14px 0;font-weight:700;font-size:calc(15px*var(--fz,1))}
 #pane .none{padding:14px 16px;margin:0;color:var(--dim);font-size:calc(15px*var(--fz,1))}
@@ -210,6 +212,7 @@ textarea{width:100%;height:84px;background:var(--soft);padding:10px;font-size:ca
 <script src="lessons.js"></script>
 <script src="lessons2.js"></script>
 <script src="lessons3.js"></script>
+<script src="names.js"></script>
 <script src="explain.js"></script>
 <script src="version.js"></script>
 <script src="app.js"></script>
